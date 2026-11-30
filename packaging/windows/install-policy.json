@@ -1,11 +1,11 @@
 {
-  "id": "lightcraft",
-  "name": "LightCraft",
-  "upgradeCode": "229BB552-5EFD-479A-BA86-8CB6D926390C",
+  "id": "add-light",
+  "name": "ADD Light",
+  "upgradeCode": "D37CC4C3-B434-443F-AA9E-44530CA3BF92",
   "sources": [
-    "lightcraft.wxs"
+    "add-light.wxs"
   ],
-  "icon": "assets/app-icon/lightcraft.ico",
+  "icon": "assets/app-icon/add-light.ico",
   "localization": [],
   "extensions": [
     "UI",
@@ -14,19 +14,19 @@
   "payloads": [
     "FONT-LICENCES.txt",
     "NOTICE",
-    "lightcraft-cli.exe",
-    "lightcraft.exe"
+    "add-light-cli.exe",
+    "add-light.exe"
   ],
   "registry": [
     [
       "-1",
-      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\lightcraft.exe",
+      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\add-light.exe",
       "",
-      "[#LightcraftExe]"
+      "[#AddLightExe]"
     ],
     [
       "-1",
-      "Software\\LightCraft",
+      "Software\\ADD Light",
       "InstallFolder",
       "[INSTALLFOLDER]"
     ]

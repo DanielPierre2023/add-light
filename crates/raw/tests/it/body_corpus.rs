@@ -2,20 +2,20 @@
 //! xtask/src/main.rs; downloaded into the gitignored corpus/raw by `cargo xtask corpus --download`).
 //!
 //! No external decoder was run on these: the FNV-1a hashes over the decoded u16 samples (row-major,
-//! little-endian, masked borders included) pin LightCraft's own decode, and the check against the camera is
+//! little-endian, masked borders included) pin ADD Light's own decode, and the check against the camera is
 //! black-box: the green sites of the active area, on a 24 × 16 grid, must follow the camera's own embedded
 //! JPEG (gamma-encoded Pearson r; 0.77–1.00 on these files, a misread layout or stream gives r near 0).
 //! Missing files are reported as skipped.
 
-use lightcraft_raw::{RawData, decode, embedded_preview, probe_info};
+use add_light_raw::{RawData, decode, embedded_preview, probe_info};
 use std::path::{Path, PathBuf};
 
 fn corpus() -> PathBuf {
-    std::env::var_os("LIGHTCRAFT_CORPUS").map(PathBuf::from).unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus"))
+    std::env::var_os("ADD_LIGHT_CORPUS").map(PathBuf::from).unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus"))
 }
 
 /// Green of the decoded mosaic against the camera's embedded JPEG on a `gw × gh` grid of the active area.
-fn green_vs_camera_jpeg(raw: &lightcraft_raw::RawImage, jpeg: &[u8], gw: usize, gh: usize) -> f64 {
+fn green_vs_camera_jpeg(raw: &add_light_raw::RawImage, jpeg: &[u8], gw: usize, gh: usize) -> f64 {
     let img = craft_image_codecs::decode_as_with(craft_image_codecs::Format::Jpeg, jpeg, &craft_image_codecs::DecodeOptions::default()).unwrap();
     let (jw, jh) = (img.width() as usize, img.height() as usize);
     let px = img.as_u8().unwrap();

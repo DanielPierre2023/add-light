@@ -2,8 +2,8 @@
 //! last view state and the preview cache.
 //!
 //! ```text
-//! LightCraft Library/
-//!   catalog.snap   catalog.log      (lightcraft-catalog journal)
+//! ADD Light Library/
+//!   catalog.snap   catalog.log      (add-light-catalog journal)
 //!   presets.json   view.json        (user presets + favourites; last source/sort/selection)
 //!   prefs.json     (library preferences: XMP sidecars, import defaults, cache size, last export)
 //!   thumbs/        (rendered thumbnail cache, safe to delete)
@@ -22,19 +22,19 @@
 //! [`EngineError::NotSaved`]: its change stays applied in memory and queued, and every later save
 //! retries the queue ([`Session::unsaved`] reports it meanwhile), so nothing is lost once the
 //! disk is writable again. The log is compacted into a snapshot when it
-//! grows (see [`lightcraft_catalog::SnapshotPolicy`]; written by a worker thread on native, see
-//! [`lightcraft_catalog::journal`]) and on [`Session::close_library`].
+//! grows (see [`add_light_catalog::SnapshotPolicy`]; written by a worker thread on native, see
+//! [`add_light_catalog::journal`]) and on [`Session::close_library`].
 
 use std::path::{Path, PathBuf};
 
-use lightcraft_catalog::{FsStore, Journal, LibraryLock, LoadReport, OpenedFolder, Store};
-use lightcraft_develop::Preset;
+use add_light_catalog::{FsStore, Journal, LibraryLock, LoadReport, OpenedFolder, Store};
+use add_light_develop::Preset;
 use serde::{Deserialize, Serialize};
 
 use crate::{EngineError, LibrarySource, Result, Selection, Session};
 
 /// Library directory name inside the user's Pictures folder.
-pub const DEFAULT_NAME: &str = "LightCraft Library";
+pub const DEFAULT_NAME: &str = "ADD Light Library";
 
 /// The library folder `path` names. A library is a folder; naming one of its own files
 /// (`catalog.snap`, `catalog.log`, `catalog.lock`) means the folder that holds it. Any other
@@ -47,7 +47,7 @@ pub fn resolve_dir(path: &Path) -> Result<PathBuf> {
     let own = path
         .file_name()
         .and_then(|n| n.to_str())
-        .is_some_and(|n| [lightcraft_catalog::journal::SNAPSHOT, lightcraft_catalog::journal::LOG, lightcraft_catalog::lock::LOCK].contains(&n));
+        .is_some_and(|n| [add_light_catalog::journal::SNAPSHOT, add_light_catalog::journal::LOG, add_light_catalog::lock::LOCK].contains(&n));
     if !own {
         return Err(EngineError::Other(format!("{} is a file; a library is a folder", path.display())));
     }
@@ -59,7 +59,7 @@ pub fn resolve_dir(path: &Path) -> Result<PathBuf> {
 
 /// Whether `dir` already holds a library (its catalog files).
 pub fn is_library(dir: &Path) -> bool {
-    dir.join(lightcraft_catalog::journal::SNAPSHOT).is_file() || dir.join(lightcraft_catalog::journal::LOG).is_file()
+    dir.join(add_light_catalog::journal::SNAPSHOT).is_file() || dir.join(add_light_catalog::journal::LOG).is_file()
 }
 
 /// [`is_library`] that tells "no library there" from "can't tell": `Ok(false)` only when the
@@ -67,7 +67,7 @@ pub fn is_library(dir: &Path) -> bool {
 /// may not read, a share that timed out) is the error, so a library that is there but can't be
 /// read isn't reported as gone (issue #3239).
 pub fn library_state(dir: &Path) -> std::io::Result<bool> {
-    for name in [lightcraft_catalog::journal::SNAPSHOT, lightcraft_catalog::journal::LOG] {
+    for name in [add_light_catalog::journal::SNAPSHOT, add_light_catalog::journal::LOG] {
         match std::fs::metadata(dir.join(name)) {
             Ok(m) if m.is_file() => return Ok(true),
             Ok(_) => {}
@@ -78,15 +78,15 @@ pub fn library_state(dir: &Path) -> std::io::Result<bool> {
     Ok(false)
 }
 
-/// The default library location: `$LIGHTCRAFT_LIBRARY` if set, else `~/Pictures/LightCraft Library`
-/// (`%USERPROFILE%\Pictures\LightCraft Library` on Windows).
+/// The default library location: `$ADD_LIGHT_LIBRARY` if set, else `~/Pictures/ADD Light Library`
+/// (`%USERPROFILE%\Pictures\ADD Light Library` on Windows).
 pub fn default_dir() -> Option<PathBuf> {
-    // A Nightly profile opens its own library: an inherited LIGHTCRAFT_LIBRARY could otherwise point
+    // A Nightly profile opens its own library: an inherited ADD_LIGHT_LIBRARY could otherwise point
     // Nightly's catalog at Stable's library (the launch-profile validator refuses that variable too).
     if let Some(root) = crate::config::profile_root() {
         return Some(root.join("Library"));
     }
-    if let Some(p) = std::env::var_os("LIGHTCRAFT_LIBRARY").filter(|p| !p.is_empty()) {
+    if let Some(p) = std::env::var_os("ADD_LIGHT_LIBRARY").filter(|p| !p.is_empty()) {
         return Some(PathBuf::from(p));
     }
     let home = if cfg!(windows) { std::env::var_os("USERPROFILE") } else { std::env::var_os("HOME") }?;
@@ -150,7 +150,7 @@ pub struct Library {
     /// When the frame loop may retry a failed append ([`Session::persist_if_dirty`] backs off).
     retry_at: Option<web_time::Instant>,
     /// What forgetting untouched Local records did when the library opened.
-    pub forgot_local: Option<lightcraft_catalog::ForgetPlan>,
+    pub forgot_local: Option<add_light_catalog::ForgetPlan>,
     /// What presets.json holds (see [`PresetsSaved`]).
     presets_saved: PresetsSaved,
     view_written: Vec<u8>,
@@ -185,7 +185,7 @@ pub struct LibraryStores {
 
 /// What the thumbnail cache asks before it changes its folder: `false` while the library's path leads
 /// to another folder than the one it was opened from (issue #3240). `None`: there is no folder to ask.
-fn disk_gate(folder: Option<&OpenedFolder>) -> Option<lightcraft_preview::WriteGate> {
+fn disk_gate(folder: Option<&OpenedFolder>) -> Option<add_light_preview::WriteGate> {
     let folder = folder?.clone();
     Some(std::sync::Arc::new(move || folder.check().is_ok()))
 }
@@ -256,7 +256,7 @@ struct ViewFile {
     library_folder: Option<String>,
     // No filter: a library opens unfiltered. A date, keyword or person left over from the last session
     // would silently hide photos, with only a small badge to say so.
-    sort: lightcraft_catalog::Sort,
+    sort: add_light_catalog::Sort,
     selection: Selection,
 }
 
@@ -402,11 +402,11 @@ pub(crate) fn lock_in(dir: &Path, folder: &OpenedFolder) -> Result<LibraryLock> 
     Ok(lock)
 }
 
-/// This program, for the lock owner note ("LightCraft", "lightcraft-cli").
+/// This program, for the lock owner note ("ADD Light", "add-light-cli").
 fn program_name() -> String {
     let exe = std::env::current_exe().ok().and_then(|p| p.file_stem().map(|s| s.to_string_lossy().to_string()));
     match exe.as_deref() {
-        Some("lightcraft") | None => "LightCraft".into(),
+        Some("add-light") | None => "ADD Light".into(),
         Some(other) => other.to_string(),
     }
 }
@@ -432,7 +432,7 @@ fn kept_note(kept: &[String], damaged: Option<&String>) -> Option<String> {
     // (a library whose log was damaged: that log is the other half of what it was)
     let kept: Vec<&str> = kept.iter().chain(damaged).map(String::as_str).collect();
     Some(format!(
-        "This library was upgraded for this version of LightCraft, and earlier versions can't open it now. The library as it was is kept beside it as {}: delete it once the earlier version is no longer wanted (docs/catalog-persistence.md, \"Going back to an older version\").",
+        "This library was upgraded for this version of ADD Light, and earlier versions can't open it now. The library as it was is kept beside it as {}: delete it once the earlier version is no longer wanted (docs/catalog-persistence.md, \"Going back to an older version\").",
         kept.join(" and ")
     ))
 }
@@ -445,7 +445,7 @@ impl SettingsLoad {
                 log::error!("library: {name}: {e}");
                 self.blocked.push(name);
                 self.warnings.push(format!(
-                    "{name} couldn't be read ({e}). LightCraft uses the defaults for now and won't overwrite the file; reopen the library to try again."
+                    "{name} couldn't be read ({e}). ADD Light uses the defaults for now and won't overwrite the file; reopen the library to try again."
                 ));
                 return None;
             }
@@ -462,7 +462,7 @@ impl SettingsLoad {
             Err(w) => {
                 self.blocked.push(name);
                 self.warnings.push(format!(
-                    "{name} is damaged ({err}) and couldn't be set aside ({w}). LightCraft uses the defaults and won't overwrite the file."
+                    "{name} is damaged ({err}) and couldn't be set aside ({w}). ADD Light uses the defaults and won't overwrite the file."
                 ));
             }
         }
@@ -538,13 +538,13 @@ impl Session {
     /// Open (or create) the library at `dir` into this session, replacing its catalog. With
     /// `seed_demo`, a newly created library starts with the procedural demo photos.
     ///
-    /// The library is locked for this session ([`lightcraft_catalog::lock`]): if another process
+    /// The library is locked for this session ([`add_light_catalog::lock`]): if another process
     /// has it open, this fails with [`EngineError::LibraryInUse`] and nothing is read or changed.
     /// Reopening the library this session already has open keeps its lock.
     ///
     /// A Lightroom Classic catalog folder, one of its `.lrdata` / `.lrcat-data` folders or an
     /// `.lrcat` file is refused with [`EngineError::LightroomCatalog`] before anything is
-    /// created ([`crate::lightroom_folder`]); a LightCraft library always opens, whatever else
+    /// created ([`crate::lightroom_folder`]); an ADD Light library always opens, whatever else
     /// its folder holds.
     pub fn open_library(&mut self, dir: impl AsRef<Path>, seed_demo: bool) -> Result<&LoadReport> {
         let dir = dir.as_ref().to_path_buf();
@@ -690,7 +690,7 @@ impl Session {
         self.slide_layout = prefs.slide_layout.sanitized();
         self.slide_overlays = prefs.slide_overlays.sanitized();
         self.slide_titles = prefs.slide_titles.sanitized();
-        self.forget_local_days = prefs.forget_local_days.unwrap_or(lightcraft_catalog::DEFAULT_FORGET_DAYS);
+        self.forget_local_days = prefs.forget_local_days.unwrap_or(add_light_catalog::DEFAULT_FORGET_DAYS);
         self.hold_view = prefs.hold_view;
         self.refresh_view();
         self.smart_previews_dir = prefs.smart_previews_dir.filter(|_| on_disk).map(PathBuf::from);
@@ -723,8 +723,8 @@ impl Session {
             self.library_folder = v.library_folder.filter(|f| !f.trim().is_empty());
             if self.source == LibrarySource::LibraryFolder {
                 // a folder that is gone (or none): everything, not an empty grid
-                let f = lightcraft_catalog::Filter { library_folder: self.library_folder.clone(), ..Default::default() };
-                let any = self.library_folder.is_some() && !self.catalog.query(&f, &lightcraft_catalog::Sort::default()).is_empty();
+                let f = add_light_catalog::Filter { library_folder: self.library_folder.clone(), ..Default::default() };
+                let any = self.library_folder.is_some() && !self.catalog.query(&f, &add_light_catalog::Sort::default()).is_empty();
                 if !any {
                     self.source = LibrarySource::All;
                     self.library_folder = None;
@@ -813,11 +813,11 @@ impl Session {
     pub fn split_multiline_keywords(&mut self) -> usize {
         let breaks = |k: &str| k.contains(['\r', '\n', '\u{2028}', '\u{2029}']);
         let log_start = self.pending_log.len();
-        let listed: Vec<(String, lightcraft_catalog::keywords::KeywordInfo)> =
+        let listed: Vec<(String, add_light_catalog::keywords::KeywordInfo)> =
             self.catalog.listed_keywords().filter(|k| breaks(&k.path)).map(|k| (k.path.clone(), k.info.clone())).collect();
         for (path, info) in listed {
             let mut ops = Vec::new();
-            for (i, name) in lightcraft_catalog::keywords::from_file(std::slice::from_ref(&path), &[]).into_iter().enumerate() {
+            for (i, name) in add_light_catalog::keywords::from_file(std::slice::from_ref(&path), &[]).into_iter().enumerate() {
                 // where new keywords go stays one keyword: the first name it splits into, listed already or not
                 let parent = info.new_keywords_inside && i == 0;
                 let moved = match self.catalog.keyword_info(&name) {
@@ -827,11 +827,11 @@ impl Session {
                         kept.new_keywords_inside |= parent;
                         kept
                     }
-                    None => lightcraft_catalog::keywords::KeywordInfo { new_keywords_inside: parent, ..info.clone() },
+                    None => add_light_catalog::keywords::KeywordInfo { new_keywords_inside: parent, ..info.clone() },
                 };
-                ops.push(lightcraft_catalog::Op::SetKeyword { path: name, info: Some(moved) });
+                ops.push(add_light_catalog::Op::SetKeyword { path: name, info: Some(moved) });
             }
-            ops.push(lightcraft_catalog::Op::SetKeyword { path, info: None });
+            ops.push(add_light_catalog::Op::SetKeyword { path, info: None });
             for op in ops {
                 match self.catalog.apply(op.clone()) {
                     Ok(_) => self.pending_log.push(op),
@@ -839,19 +839,19 @@ impl Session {
                 }
             }
         }
-        let fix: Vec<(lightcraft_catalog::PhotoId, lightcraft_catalog::Meta)> = self
+        let fix: Vec<(add_light_catalog::PhotoId, add_light_catalog::Meta)> = self
             .catalog
             .photos()
             .filter(|p| p.meta.keywords.iter().any(|k| breaks(k)))
             .map(|p| {
                 let mut meta = p.meta.clone();
-                meta.keywords = lightcraft_catalog::keywords::from_file(&meta.keywords, &[]);
+                meta.keywords = add_light_catalog::keywords::from_file(&meta.keywords, &[]);
                 (p.id, meta)
             })
             .collect();
         let n = fix.len();
         for (id, meta) in fix {
-            let op = lightcraft_catalog::Op::SetMeta { id, meta: Box::new(meta) };
+            let op = add_light_catalog::Op::SetMeta { id, meta: Box::new(meta) };
             match self.catalog.apply(op.clone()) {
                 Ok(_) => self.pending_log.push(op),
                 Err(e) => log::warn!("split keywords: {e}"),
@@ -1176,7 +1176,7 @@ impl Session {
 fn unlocked_warning(lock: Option<&LibraryLock>) -> Option<String> {
     lock.filter(|l| !l.held()).map(|_| {
         "This library could not be locked (its catalog.lock file can't be locked where it is stored, e.g. on some network \
-         shares), so it is open without protection against a second program: use it in one LightCraft app or command at \
+         shares), so it is open without protection against a second program: use it in one ADD Light app or command at \
          a time, or changes made in one of them can be lost."
             .to_string()
     })
@@ -1208,7 +1208,7 @@ mod resolve_tests {
         s.close_library().unwrap();
         drop(s);
         assert!(is_library(&dir));
-        let snap = dir.join(lightcraft_catalog::journal::SNAPSHOT);
+        let snap = dir.join(add_light_catalog::journal::SNAPSHOT);
         assert_eq!(resolve_dir(&snap).unwrap(), dir);
         let mut s = Session::new().with_fs();
         s.open_library(&snap, false).unwrap();
@@ -1233,10 +1233,10 @@ mod resolve_tests {
         let mut s = Session::new().with_fs();
         s.open_library(&dir, false).unwrap();
         s.close_library().unwrap();
-        assert!(dir.join(lightcraft_catalog::lock::OWNER).exists(), "close_library keeps the lock");
-        assert!(matches!(LibraryLock::acquire(&dir, "other"), Err(lightcraft_catalog::lock::LockError::InUse(_))));
+        assert!(dir.join(add_light_catalog::lock::OWNER).exists(), "close_library keeps the lock");
+        assert!(matches!(LibraryLock::acquire(&dir, "other"), Err(add_light_catalog::lock::LockError::InUse(_))));
         s.release_library_lock();
-        assert!(!dir.join(lightcraft_catalog::lock::OWNER).exists());
+        assert!(!dir.join(add_light_catalog::lock::OWNER).exists());
         drop(LibraryLock::acquire(&dir, "other").unwrap());
         s.release_library_lock();
         assert!(s.library.is_some(), "the library stays open");

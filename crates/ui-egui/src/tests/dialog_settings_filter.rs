@@ -9,12 +9,12 @@ use serde_json::json;
 
 use crate::headless::Headless;
 use crate::state::Dialog;
-use crate::{LightcraftApp, Services};
+use crate::{AddLightApp, Services};
 
 const T: Duration = Duration::from_secs(20);
 
 fn demo(size: [f32; 2]) -> Headless {
-    let mut h = Headless::new(LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services::default()), size, 1.0);
+    let mut h = Headless::new(AddLightApp::new(add_light_engine::Session::with_demo(), Services::default()), size, 1.0);
     // let the first renders finish (a render still running at exit can crash in GPU teardown)
     h.settle(T);
     h
@@ -369,9 +369,8 @@ fn a_changed_display_profile_is_read_again_while_the_filter_has_text() {
     filter(&mut h, "treated as sRGB");
     assert!(!found(&h).is_empty(), "no display profile: the page says so");
     // When a profile is in use from now on, the filter still holding its text
-    let p3 =
-        lightcraft_engine::display::Display::from_bytes("p3.icc", &lightcraft_codecs::icc::write_named(lightcraft_codecs::NamedSpace::DisplayP3))
-            .unwrap();
+    let p3 = add_light_engine::display::Display::from_bytes("p3.icc", &add_light_codecs::icc::write_named(add_light_codecs::NamedSpace::DisplayP3))
+        .unwrap();
     h.app.renderer.set_display(Some(std::sync::Arc::new(p3)));
     steps(&mut h);
     // Then the old sentence is not found any more

@@ -1,7 +1,7 @@
 //! A pure above-Nyquist carrier must be suppressed rather than folded into a smaller export.
-use lightcraft_develop::DevelopSettings;
-use lightcraft_pipeline::geometry::Frame;
-use lightcraft_raster::{Rgb32f, resample::Filter};
+use add_light_develop::DevelopSettings;
+use add_light_pipeline::geometry::Frame;
+use add_light_raster::{Rgb32f, resample::Filter};
 
 #[test]
 fn mild_sharp_reductions_suppress_above_target_nyquist_aliases() {

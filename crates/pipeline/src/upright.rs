@@ -18,9 +18,9 @@
 use std::borrow::Cow;
 use std::sync::Mutex;
 
-use lightcraft_develop::{Crop, DevelopSettings, Geometry, Upright};
-use lightcraft_geom::{Homography, Point};
-use lightcraft_raster::{Plane, Rgb32f};
+use add_light_develop::{Crop, DevelopSettings, Geometry, Upright};
+use add_light_geom::{Homography, Point};
+use add_light_raster::{Plane, Rgb32f};
 
 use crate::SourceInfo;
 
@@ -78,7 +78,7 @@ pub fn detect_segments(lum: &Plane) -> Vec<Segment> {
     if w < 16 || h < 16 {
         return Vec::new();
     }
-    let img = lightcraft_raster::blur::gaussian(lum, 0.8);
+    let img = add_light_raster::blur::gaussian(lum, 0.8);
     let at = |x: usize, y: usize| img.data[y * w + x];
     let n = w * h;
     let mut mag = vec![0.0f32; n];
@@ -911,7 +911,7 @@ pub fn analyze_plane(lum: &Plane) -> Analysis {
 pub fn analyze_plane_at(lum: &Plane, size: usize) -> Analysis {
     let long = lum.width.max(lum.height);
     if long > size {
-        let fit = lightcraft_raster::resample::fit(lum, size, size, lightcraft_raster::resample::Filter::Box);
+        let fit = add_light_raster::resample::fit(lum, size, size, add_light_raster::resample::Filter::Box);
         return analyze(&detect_segments(&fit));
     }
     analyze(&detect_segments(lum))
@@ -926,7 +926,7 @@ pub(crate) fn analysis_key(src: &Rgb32f, info: &SourceInfo, s: &DevelopSettings)
     format!("{:?}", info.lens).hash(&mut more);
     s.section_enabled("optics").hash(&mut more);
     crate::optics::fingerprint(src)
-        ^ lightcraft_develop::DevelopSettings { optics: s.optics, orientation: s.orientation, ..Default::default() }.hash64().rotate_left(17)
+        ^ add_light_develop::DevelopSettings { optics: s.optics, orientation: s.orientation, ..Default::default() }.hash64().rotate_left(17)
         ^ more.finish().rotate_left(29)
 }
 

@@ -1,13 +1,15 @@
-LightCraft app icon (lightcraft.svg and every file derived from it in this directory:
-lightcraft-small.svg, lightcraft-1024.png, lightcraft-macos-512.png, lightcraft.icns,
-lightcraft.ico, hicolor/).
+ADD Light app icon (add-light.svg and every file derived from it in this directory:
+add-light-small.svg, add-light-1024.png, add-light-macos-512.png, add-light.icns, add-light.ico, the
+add-light-nightly.* variants, hicolor/).
 
-Original artwork made for this project by the LightCraft project owner in ArtCraft (no
-third-party material). Licensed like the rest of LightCraft, under either of
+The ADD brand mark, made by ADD Individual Solutions Ltd. Its letters are outlines of glyphs from
+Fraunces ExtraBold (Copyright 2020 The Fraunces Project Authors, github.com/undercasetype/Fraunces,
+SIL Open Font License 1.1), converted to paths; no font file is bundled. The icon is licensed like
+the rest of ADD Light, under either of
 
   * Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0)
   * MIT license (https://opensource.org/licenses/MIT)
 
-at your option.
+at your option. The ADD name and mark are ADD Individual Solutions Ltd's.
 
 Regenerate the derived files with packaging/icons.sh.

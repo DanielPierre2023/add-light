@@ -19,11 +19,11 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use lightcraft_catalog::{Photo, PhotoId};
-use lightcraft_develop::DevelopSettings;
-use lightcraft_pipeline::SourceInfo;
-use lightcraft_preview::Hasher128;
-use lightcraft_raster::Rgb32f;
+use add_light_catalog::{Photo, PhotoId};
+use add_light_develop::DevelopSettings;
+use add_light_pipeline::SourceInfo;
+use add_light_preview::Hasher128;
+use add_light_raster::Rgb32f;
 use serde::{Deserialize, Serialize};
 
 use crate::Session;
@@ -33,7 +33,7 @@ use crate::media::{SourceLevel, SourceRef};
 const VERSION: &str = "ai-defringe-2";
 /// The manifest that describes a defringe model, beside its ONNX file.
 pub const MANIFEST: &str = "defringe-model.json";
-/// What a model must say it does: [`lightcraft_denoise::defringe`]'s planes in, (Δa, Δb, gate) out.
+/// What a model must say it does: [`add_light_denoise::defringe`]'s planes in, (Δa, Δb, gate) out.
 pub const CONTRACT: &str = "lightcraftDefringe1";
 /// The folder corrections are kept in, inside the library's folder.
 const DIR: &str = "ai-defringe";
@@ -89,7 +89,7 @@ impl Manifest {
             return Err(format!("{MANIFEST}: `sha256` must be 64 hexadecimal digits"));
         }
         if m.contract != CONTRACT {
-            return Err(format!("{MANIFEST}: this LightCraft runs defringe models of contract `{CONTRACT}`, not `{}`", m.contract));
+            return Err(format!("{MANIFEST}: this ADD Light runs defringe models of contract `{CONTRACT}`, not `{}`", m.contract));
         }
         if let Some(n) = &m.notice
             && n.len() > 4000
@@ -108,15 +108,15 @@ pub fn runtime_available() -> bool {
     cfg!(feature = "denoise")
 }
 
-/// The folder the installed model is kept in: `$LIGHTCRAFT_DEFRINGE_MODELS` if set, else `<config>/defringe-models`.
+/// The folder the installed model is kept in: `$ADD_LIGHT_DEFRINGE_MODELS` if set, else `<config>/defringe-models`.
 pub fn models_dir() -> Option<PathBuf> {
-    std::env::var_os("LIGHTCRAFT_DEFRINGE_MODELS")
+    std::env::var_os("ADD_LIGHT_DEFRINGE_MODELS")
         .filter(|v| !v.is_empty())
         .map(PathBuf::from)
         .or_else(|| crate::config::config_dir().map(|d| d.join("defringe-models")))
 }
 
-/// The folder inside the models folder that LightCraft owns, and the only thing there it writes or deletes: the
+/// The folder inside the models folder that ADD Light owns, and the only thing there it writes or deletes: the
 /// models folder may be one the user keeps other files in. It holds the installed model, and during an install the
 /// new one being written and the previous one, kept until the new one is in place.
 const OWN: &str = "installed";
@@ -154,7 +154,7 @@ fn bare(onnx: &Path, name: &str) -> Result<Manifest, String> {
     if len > MAX_MODEL_BYTES {
         return Err("the model file is too large".into());
     }
-    let sha256 = lightcraft_denoise_core::hash::sha256_file(onnx).map_err(|e| e.to_string())?;
+    let sha256 = add_light_denoise_core::hash::sha256_file(onnx).map_err(|e| e.to_string())?;
     let stem = onnx.file_stem().and_then(|n| n.to_str()).unwrap_or("model");
     let id: String = stem.chars().map(|c| if c.is_ascii_alphanumeric() || "-_.".contains(c) { c } else { '-' }).take(64).collect();
     let plain = |v: &str| v.chars().filter(|c| !c.is_control()).take(120).collect::<String>();
@@ -172,8 +172,8 @@ fn bare(onnx: &Path, name: &str) -> Result<Manifest, String> {
         sha256,
         contract: CONTRACT.into(),
         notice: Some(format!(
-            "This model came without a {MANIFEST}, so LightCraft doesn't know who made it or under which terms. \
-             Use it only if you are allowed to. LightCraft checks that it runs as a defringe model before installing it."
+            "This model came without a {MANIFEST}, so ADD Light doesn't know who made it or under which terms. \
+             Use it only if you are allowed to. ADD Light checks that it runs as a defringe model before installing it."
         )),
         url: None,
     };
@@ -190,7 +190,7 @@ fn read_model_file(path: &Path, m: &Manifest) -> Result<Vec<u8>, String> {
     if bytes.len() as u64 > MAX_MODEL_BYTES {
         return Err("the model file is too large".into());
     }
-    if lightcraft_denoise_core::hash::sha256_hex(&bytes) != m.sha256 {
+    if add_light_denoise_core::hash::sha256_hex(&bytes) != m.sha256 {
         return Err("the model file's SHA-256 is not the one its manifest gives".into());
     }
     Ok(bytes)
@@ -244,7 +244,7 @@ pub fn install(onnx: &Path, dir: &Path, accepted: &Manifest) -> Result<Manifest,
     Ok(m)
 }
 
-/// Delete the model installed in models folder `dir` (only LightCraft's own folder in it; corrections already made
+/// Delete the model installed in models folder `dir` (only ADD Light's own folder in it; corrections already made
 /// stay until the cache is cleared).
 pub fn remove(dir: &Path) -> Result<bool, String> {
     let own = dir.join(OWN);
@@ -256,7 +256,7 @@ pub fn remove(dir: &Path) -> Result<bool, String> {
 }
 
 #[cfg(feature = "denoise")]
-pub type Model = lightcraft_denoise::defringe::Model;
+pub type Model = add_light_denoise::defringe::Model;
 
 /// A stand-in in builds without the model runtime: nothing can be loaded.
 #[cfg(not(feature = "denoise"))]
@@ -264,13 +264,13 @@ pub struct Model;
 
 #[cfg(feature = "denoise")]
 fn load_model(bytes: &[u8]) -> Result<Model, String> {
-    let net = lightcraft_denoise::onnx::read_bytes(bytes).map_err(|e| e.to_string())?;
+    let net = add_light_denoise::onnx::read_bytes(bytes).map_err(|e| e.to_string())?;
     Model::new(&net).map_err(|e| e.to_string())
 }
 
 #[cfg(not(feature = "denoise"))]
 fn load_model(_: &[u8]) -> Result<Model, String> {
-    Err("this build of LightCraft can't run AI models".into())
+    Err("this build of ADD Light can't run AI models".into())
 }
 
 /// Load the model and check it on a synthetic fringe: it runs, gives finite colours, gives the same answer twice
@@ -294,7 +294,7 @@ fn self_test(bytes: &[u8]) -> Result<(), String> {
     }
     for (i, p) in &a {
         let old = rgb.get(*i as usize).copied().unwrap_or_default();
-        let (l0, l1) = (lightcraft_denoise::defringe::oklab(old)[0], lightcraft_denoise::defringe::oklab(*p)[0]);
+        let (l0, l1) = (add_light_denoise::defringe::oklab(old)[0], add_light_denoise::defringe::oklab(*p)[0]);
         if !p.iter().all(|v| v.is_finite()) || (l0 - l1).abs() > 1e-3 {
             return Err("the model's correction changes lightness or isn't finite".into());
         }
@@ -531,17 +531,17 @@ impl Recipe {
         let source = self.source.load_source()?;
         let src = source.image.clone();
         let info = source.info_or(self.info.clone());
-        let req = lightcraft_pipeline::RenderRequest { apply_crop: false, ..lightcraft_pipeline::RenderRequest::fit(src.width, src.height) };
-        let (tap, frame) = lightcraft_pipeline::defringe_tap(&src, &info, &DevelopSettings::default(), &req);
+        let req = add_light_pipeline::RenderRequest { apply_crop: false, ..add_light_pipeline::RenderRequest::fit(src.width, src.height) };
+        let (tap, frame) = add_light_pipeline::defringe_tap(&src, &info, &DevelopSettings::default(), &req);
         let map = frame.source_map(src.width, src.height, tap.width, tap.height);
         let Some(map) = map.filter(|_| (tap.width, tap.height) == (src.width, src.height)) else {
             return Err("the Defringe stage's picture doesn't line up with the photo".into());
         };
         let (w, h) = (tap.width, tap.height);
-        let top = lightcraft_denoise::defringe::top(&tap.data);
+        let top = add_light_denoise::defringe::top(&tap.data);
         let rgb: Vec<[f32; 3]> = tap.data.iter().map(|p| p.map(|v| (v / top).max(0.0))).collect();
         drop(tap);
-        let clip = lightcraft_denoise::defringe::clip_mask(&rgb, w, h, 1.0);
+        let clip = add_light_denoise::defringe::clip_mask(&rgb, w, h, 1.0);
         let changed = self.model.correct(&rgb, &clip, w, h, progress, cancel).map_err(|e| e.to_string())?;
         // as a gain on the source picture: the Defringe stage is the source after per-channel gains (white balance,
         // exposure), so the ratio the model made carries over
@@ -560,7 +560,7 @@ impl Recipe {
     #[cfg(not(feature = "denoise"))]
     pub fn make(&self, _: &(dyn Fn(usize, usize) + Sync), _: &AtomicBool) -> Result<Correction, String> {
         let _ = (&self.source, &self.info, &self.model, &self.path, &self.publish);
-        Err("this build of LightCraft can't run AI models".into())
+        Err("this build of ADD Light can't run AI models".into())
     }
 }
 
@@ -573,7 +573,7 @@ impl Recipe {
 #[cfg_attr(not(feature = "denoise"), allow(dead_code))]
 fn to_source(
     changed: impl Iterator<Item = (u32, [f32; 3])>,
-    map: &lightcraft_pipeline::geometry::SourceMap,
+    map: &add_light_pipeline::geometry::SourceMap,
     w: usize,
     h: usize,
 ) -> (Vec<u32>, Vec<[u16; 3]>) {

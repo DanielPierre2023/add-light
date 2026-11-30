@@ -1,61 +1,35 @@
-# LightCraft app icon
+# ADD Light app icon
 
-A **lynx**, frontal head-and-shoulders portrait with an alert gaze, in the style of an engraving: the
-Crafting Apps "owl template" (full-bleed colour field, tight portrait, the figure in paper with ink line
-work and a crisp ink contour, no roundel or border).
+The ADD brand mark for ADD Light, made by ADD Individual Solutions Ltd: the letters "ADD" in white
+over a gold bar, on a rounded navy tile, in the ADD brand colours (navy `#0504AA`, gold `#E8A731`
+fading to `#C48A18`), with the app's own label, **LIGHT**, in gold capitals under the bar so the ADD
+apps can be told apart in ADD Launcher. Every ADD app uses the same mark with its own label. It
+replaces LightCraft's lynx icon, which is not part of this fork.
 
-## Palette (exactly three colours)
+The letters ("ADD" and the label) are outlines of glyphs from **Fraunces** ExtraBold (800), converted
+to paths so no font is embedded or needed at runtime. Fraunces is Copyright 2020 The Fraunces Project
+Authors (github.com/undercasetype/Fraunces) and licensed under the SIL Open Font License 1.1, which
+allows its glyphs to be used in artwork such as logos and icons. The icon itself is covered by the
+repository's MIT OR Apache-2.0 license; the ADD name and mark are ADD Individual Solutions Ltd's.
 
-| Colour | Hex | Used for |
-|---|---|---|
-| Ink | `#0b0b0c` | line work and the contour |
-| Paper | `#efe9dc` | the figure (the lynx) |
-| LightCraft amber | `#f2a516` | the full-bleed field (the app colour) |
+## Label
 
-## Geometry
-
-`viewBox="0 0 512 512"`, a rounded-square tile with `rx=112`, clipped; the colour fills the whole tile.
-macOS files (`.icns`, `lightcraft-macos-512.png`) add Apple's transparent margin (an 824/1024 body);
-Windows and Linux files use the full-bleed tile so the lynx reads at 16-48 px.
-
-## Provenance
-
-The owner's original drawing, made in ArtCraft (2880 px, keyed to the three colours) and
-vectorised. `lightcraft.svg` here is the canonical artwork. Licence:
-`LICENSE.txt` (MIT OR Apache-2.0, like the repo).
+The label is drawn from Fraunces ExtraBold outlines (overlaps removed with fontTools), cap height
+46 units, letter spacing 0.14 em, baseline at y = 374, centred, at most 300 units wide (longer
+labels shrink to fit), fill `#E8A731`. The mark ("ADD" and the bar) is moved up 44 units so the
+whole group stays centred on the tile. At 16–24 px a label is unreadable, so those sizes use the
+plain mark.
 
 ## Files
 
-| File | What |
-|---|---|
-| `lightcraft.svg` | canonical vector, traced at 2048 px (about 770 KB) |
-| `lightcraft-small.svg` | lighter vector, traced at 1024 px (about 360 KB) |
-| `lightcraft-1024.png` | 1024 px render (store listings, docs) |
-| `lightcraft-macos-512.png` | runtime window/Dock icon on macOS (embedded by `apps/lightcraft/src/main.rs`) |
-| `lightcraft.icns` | macOS bundle icon (`CFBundleIconFile`) |
-| `lightcraft.ico` | Windows icon, 16-256 px, embedded in `lightcraft.exe` by `apps/lightcraft/build.rs` |
-| `hicolor/<n>x<n>/apps/ai.storyteller.lightcraft.png` | Linux icon theme, 16-512 px; the 256 px one is also the runtime window icon on Windows and Linux |
-| `hicolor/scalable/apps/ai.storyteller.lightcraft.svg` | Linux scalable icon (the small SVG) |
+- `add-light.svg`: the master SVG with the LIGHT label (512 grid, corner radius 110), also the
+  hicolor scalable icon.
+- `add-light-small.svg`: the plain ADD mark without a label, rendered for the 16–24 px sizes.
+- `add-light-1024.png`, `add-light.ico` (16–256 px), `add-light.icns`: renders for the platforms.
+- `add-light-macos-512.png`: the runtime macOS Dock icon, on Apple's icon grid (tile body 824 of
+  1024 px).
+- `hicolor/<size>/apps/com.addindividualsolutions.add-light.png`: Linux theme icons, 16–512 px.
+- `add-light-nightly*`: the Nightly channel's variant, the same labelled mark on a darker navy
+  tile (`#02015C`).
 
-The app id is `ai.storyteller.lightcraft`: the Wayland app id, the `.desktop` file
-(`packaging/linux/ai.storyteller.lightcraft.desktop`, `Icon=ai.storyteller.lightcraft`) and the hicolor icon
-name. To install on Linux, copy `hicolor/` into `/usr/share/icons/hicolor/` (or `~/.local/share/icons/hicolor/`)
-and the `.desktop` file into `applications/`.
-
-## Regenerate
-
-Edit `lightcraft.svg` (or `lightcraft-small.svg`), then run `packaging/icons.sh` (needs `resvg`; `iconutil`
-on macOS for the `.icns`; the `.ico` is packed by `cargo xtask ico`). Every output is committed.
-
-## Nightly channel
-
-The Nightly derivatives keep the foreground artwork, alpha and Mac padding unchanged: only the
-amber field moves to the deeper Nightly amber. There is no letter, crescent or badge; the app, the
-window title and the Launcher name the channel in text.
-
-`lightcraft-nightly.png` and its nine-frame ICO use the existing full-bleed 256 px render. The
-separate `lightcraft-nightly-1024.png` and eleven-slot ICNS use the actual padded Mac master, never
-an upscale. The palette recipe, the input/output hashes and the container sizes are recorded in
-[`nightly-provenance.json`](nightly-provenance.json); `packaging/nightly-icons.py` derives them
-(no `resvg` or `iconutil` needed) and `packaging/nightly-icons-tests.py` re-derives the committed
-bytes. Stable source files are not recoloured.
+All renders come from the same geometry as the SVG (`packaging/icons.sh`).

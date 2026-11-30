@@ -1,17 +1,17 @@
 [package]
-name = "lightcraft-codecs"
+name = "add-light-codecs"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "LightCraft standard image codecs: sniffing, decode to linear light, ICC, encoders (L1)"
+description = "ADD Light standard image codecs: sniffing, decode to linear light, ICC, encoders (L1)"
 
 [lints]
 workspace = true
 
 [dependencies]
-lightcraft-geom = { workspace = true }
-lightcraft-color = { workspace = true }
-lightcraft-raster = { workspace = true }
+add-light-geom = { workspace = true }
+add-light-color = { workspace = true }
+add-light-raster = { workspace = true }
 craft-gainmap = { workspace = true }
 craft-cms = { workspace = true }
 craft-jpeg = { workspace = true }
@@ -35,7 +35,7 @@ craft-image-codecs = { workspace = true, optional = true, features = ["avif", "t
 
 [features]
 default = ["parallel", "jxl", "avif"]
-parallel = ["dep:rayon", "lightcraft-raster/parallel", "craft-jpeg/parallel"]
+parallel = ["dep:rayon", "add-light-raster/parallel", "craft-jpeg/parallel"]
 ## JPEG XL decoding and encoding via the shared craft-jxl codec.
 jxl = ["dep:craft-jxl"]
 # HEIC/HEIF decode via the optional craft-heif crate (heic-rs, pure Rust). Off by default so
@@ -47,7 +47,7 @@ avif = ["dep:craft-video", "dep:craft-image-codecs", "craft-image-codecs/avif-de
 
 [dev-dependencies]
 # tests record why they skip (`cargo xtask ci` lists the skips)
-lightcraft-testkit = { workspace = true }
+add-light-testkit = { workspace = true }
 # JPEG parity tests and the benchmark use the prior/reference encoder only in development.
 jpeg-encoder = { workspace = true }
 proptest = { workspace = true }

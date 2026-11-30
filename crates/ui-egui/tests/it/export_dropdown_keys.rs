@@ -1,21 +1,21 @@
 //! The Export dialog's dropdowns by keyboard: Enter on a menu item chooses it, closes the menu
 //! and gives the focus back to the dropdown, and screen readers hear whether its menu is open.
+use add_light_engine::export::{ExportFormat, SharpenFor};
+use add_light_ui_egui::{AddLightApp, Services, state::Dialog};
 use egui::accesskit::Role;
 use egui::vec2;
 use egui_kittest::{Harness, kittest::NodeT};
-use lightcraft_engine::export::{ExportFormat, SharpenFor};
-use lightcraft_ui_egui::{LightcraftApp, Services, state::Dialog};
 
-fn export_dialog() -> Harness<'static, LightcraftApp> {
-    let mut app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, ..Default::default() });
+fn export_dialog() -> Harness<'static, AddLightApp> {
+    let mut app = AddLightApp::new(add_light_engine::Session::with_demo(), Services { png: None, ..Default::default() });
     // a headless host never gains the first-run tour: its modal would take the focus under test
     app.headless_host = true;
     let mut builder = Harness::builder().with_size(vec2(1500.0, 1100.0));
-    if lightcraft_engine::CRAFT_FONTS.is_empty() {
+    if add_light_engine::CRAFT_FONTS.is_empty() {
         builder = builder.allow_missing_glyphs();
     }
     let mut h = builder.build_ui_state(
-        |ui, app: &mut LightcraftApp| {
+        |ui, app: &mut AddLightApp| {
             app.logic(&ui.ctx().clone());
             app.ui(ui);
         },
@@ -28,7 +28,7 @@ fn export_dialog() -> Harness<'static, LightcraftApp> {
 }
 
 /// The dropdown named `name`: whether its menu is open, and whether it has the focus.
-fn dropdown(h: &Harness<'_, LightcraftApp>, name: &str) -> (bool, bool) {
+fn dropdown(h: &Harness<'_, AddLightApp>, name: &str) -> (bool, bool) {
     let n = h
         .root()
         .children_recursive()
@@ -38,12 +38,12 @@ fn dropdown(h: &Harness<'_, LightcraftApp>, name: &str) -> (bool, bool) {
 }
 
 /// Whether a node other than a dropdown is named `name` (an item of an open menu).
-fn item_shows(h: &Harness<'_, LightcraftApp>, name: &str) -> bool {
+fn item_shows(h: &Harness<'_, AddLightApp>, name: &str) -> bool {
     h.root().children_recursive().any(|n| n.accesskit_node().role() != Role::ComboBox && n.accesskit_node().label().as_deref() == Some(name))
 }
 
 /// Focus the dropdown `name`, open it with Enter, focus its item `item` and choose it with Enter.
-fn choose_by_keyboard(h: &mut Harness<'_, LightcraftApp>, name: &str, item: &str) {
+fn choose_by_keyboard(h: &mut Harness<'_, AddLightApp>, name: &str, item: &str) {
     h.root()
         .children_recursive()
         .find(|n| n.accesskit_node().role() == Role::ComboBox && n.accesskit_node().label().as_deref() == Some(name))
@@ -66,7 +66,7 @@ fn choose_by_keyboard(h: &mut Harness<'_, LightcraftApp>, name: &str, item: &str
     assert!(!item_shows(h, item), "{name}: the menu is gone");
 }
 
-fn options(h: &Harness<'_, LightcraftApp>) -> lightcraft_engine::export::ExportOptions {
+fn options(h: &Harness<'_, AddLightApp>) -> add_light_engine::export::ExportOptions {
     match &h.state().ui.dialog {
         Some(Dialog::Export { opts, .. }) => opts.clone(),
         _ => panic!("the Export dialog is open"),

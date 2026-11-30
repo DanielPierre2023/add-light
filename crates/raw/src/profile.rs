@@ -22,9 +22,9 @@
 //! Values above 1.0 (highlight headroom) keep their headroom: the table's value scale only ever
 //! lowers them, so a lookup can't clip what the scene-referred pipeline still needs.
 
+use add_light_color::transfer::{linear_to_srgb, srgb_to_linear};
+use add_light_color::{D50, D65, Mat3, PROPHOTO, REC2020, bradford};
 pub use craft_raw::profile::{HsvTable, ProfileLook, ToneCurve};
-use lightcraft_color::transfer::{linear_to_srgb, srgb_to_linear};
-use lightcraft_color::{D50, D65, Mat3, PROPHOTO, REC2020, bradford};
 
 /// Applying a hue/saturation/value table (the table, and reading it from its tags, is `craft-raw`'s).
 pub trait HsvTableApply: Sized {

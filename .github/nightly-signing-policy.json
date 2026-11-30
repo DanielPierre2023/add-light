@@ -1,6 +1,6 @@
 {
   "schema": "craft-nightly-release-policy/v3",
-  "repository": "storytold/lightcraft",
+  "repository": "DanielPierre2023/add-light",
   "repository_id": 1398185212,
   "producer_workflow_id": 430015151,
   "producer_workflow_path": ".github/workflows/nightly.yml",
@@ -19,8 +19,8 @@
   "max_age_seconds": 86400,
   "candidate_policy": {
     "schema": "craft-nightly-candidate-policy/v3",
-    "epoch": "lightcraft-nightly-20261124",
-    "repository": "storytold/lightcraft",
+    "epoch": "add-light-nightly-20261124",
+    "repository": "DanielPierre2023/add-light",
     "branch": "main",
     "required_workflows": [
       {
@@ -37,10 +37,10 @@
     ],
     "sonar": {
       "organization": "storytold",
-      "project": "storytold_lightcraft",
+      "project": "storytold_add_light",
       "app_id": 12526,
       "check_name": "SonarCloud Code Analysis",
-      "details_url": "https://sonarcloud.io/dashboard?id=storytold_lightcraft&branch=main",
+      "details_url": "https://sonarcloud.io/dashboard?id=storytold_add_light&branch=main",
       "issue_types": [
         "VULNERABILITY"
       ],

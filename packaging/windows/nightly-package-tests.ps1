@@ -2,9 +2,9 @@ param([Parameter(Mandatory=$true)][string] $FixtureRoot)
 . (Join-Path $PSScriptRoot 'nightly.ps1') -FunctionsOnly
 function Assert([bool] $Value, [string] $Message) { if (-not $Value) { throw $Message } }
 $spec = Get-NightlyArchiveSpec '0.23.1-nightly.20261120.17.1.gabcdef012345' 'x64'
-Assert ($spec.Archive -eq 'lightcraft-0.23.1-nightly.20261120.17.1.gabcdef012345-windows-x86_64-nightly.zip') 'wrong nightly artifact name'
-Assert ($spec.Executables.Count -eq 1 -and $spec.Executables[0] -eq 'lightcraft.exe') 'nightly must not ship the unqualified CLI'
-Assert ($spec.AppId -eq 'ai.storyteller.lightcraft.nightly-v1') 'nightly identity is not distinct'
+Assert ($spec.Archive -eq 'add-light-0.23.1-nightly.20261120.17.1.gabcdef012345-windows-x86_64-nightly.zip') 'wrong nightly artifact name'
+Assert ($spec.Executables.Count -eq 1 -and $spec.Executables[0] -eq 'add-light.exe') 'nightly must not ship the unqualified CLI'
+Assert ($spec.AppId -eq 'com.addindividualsolutions.add-light.nightly-v1') 'nightly identity is not distinct'
 foreach ($arch in @('x86', 'arm64')) {
   $refused = $false
   try { Get-NightlyArchiveSpec '0.23.1' $arch | Out-Null } catch { $refused = $true }
@@ -15,8 +15,8 @@ foreach ($bad in @('', '0.23.1', '../other', '0.23.1/elsewhere')) {
   try { Get-NightlyArchiveSpec $bad 'x64' | Out-Null } catch { $refused = $true }
   Assert $refused 'unsafe artifact version was accepted'
 }
-Assert-NightlyFlavor 'LightCraft Nightly' 'LightCraft 0.23.1-nightly.20261120.17.1.gabcdef012345 (nightly-v1)' '0.23.1-nightly.20261120.17.1.gabcdef012345'
-foreach ($pair in @(@('LightCraft', 'LightCraft 0.23.1 (nightly-v1)'), @('LightCraft Nightly', 'LightCraft 0.23.1'))) {
+Assert-NightlyFlavor 'ADD Light Nightly' 'ADD Light 0.23.1-nightly.20261120.17.1.gabcdef012345 (nightly-v1)' '0.23.1-nightly.20261120.17.1.gabcdef012345'
+foreach ($pair in @(@('ADD Light', 'ADD Light 0.23.1 (nightly-v1)'), @('ADD Light Nightly', 'ADD Light 0.23.1'))) {
   $refused = $false
   try { Assert-NightlyFlavor $pair[0] $pair[1] '0.23.1-nightly.20261120.17.1.gabcdef012345' } catch { $refused = $true }
   Assert $refused 'stable or mismatched build flavor was accepted'
@@ -32,7 +32,7 @@ $cases = @(
   @('missing date', $good, $sha, '', $sha, ''),
   @('date differs from version', $good, $sha, '2026-11-21', $sha, ''),
   @('other commit checked out', $good, $sha, '2026-11-20', ('0' * 40), ''),
-  @('dirty tree', $good, $sha, '2026-11-20', $sha, ' M apps/lightcraft/src/main.rs')
+  @('dirty tree', $good, $sha, '2026-11-20', $sha, ' M apps/add-light/src/main.rs')
 )
 foreach ($case in $cases) {
   $refused = $false
@@ -67,7 +67,7 @@ try {
   try {
     $names = @($archive.Entries | ForEach-Object { $_.FullName })
     foreach ($name in $notices) { Assert ($name -in $names) "missing archived notice $name" }
-    foreach ($forbidden in @('portable.txt', 'lightcraft-cli.exe')) { Assert ($forbidden -notin $names) "unexpected payload $forbidden" }
+    foreach ($forbidden in @('portable.txt', 'add-light-cli.exe')) { Assert ($forbidden -notin $names) "unexpected payload $forbidden" }
     $interEntry = $archive.GetEntry('OFL-Inter.txt')
     $interReader = [IO.StreamReader]::new($interEntry.Open())
     try { Assert ($interReader.ReadToEnd().Contains('inter-notice-example')) 'wrong Inter license bytes in ZIP' } finally { $interReader.Dispose() }

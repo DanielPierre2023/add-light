@@ -1,5 +1,8 @@
-//! Adapters between `lightcraft_*` types and `craft_*` types for delegating to `craft_develop`.
+//! Adapters between `add_light_*` types and `craft_*` types for delegating to `craft_develop`.
 
+use add_light_color::{Mat3, Xy};
+use add_light_develop as lc;
+use add_light_raster::{Plane, Rgb32f};
 use craft_color_transform::{Mat3 as CraftMat3, Xy as CraftXy};
 use craft_develop::local::{Quality as CraftQuality, WbSource};
 use craft_develop::raster::{Plane as CraftPlane, Rgb32f as CraftRgb32f};
@@ -8,9 +11,6 @@ use craft_develop_model::{
     MaskShape, Mixer, PointColor, ProcessVersion, Profile, ToneCurve, Treatment, WbMode, WbScale, Wheel, WhiteBalance,
 };
 use craft_geom::Point as CraftPoint;
-use lightcraft_color::{Mat3, Xy};
-use lightcraft_develop as lc;
-use lightcraft_raster::{Plane, Rgb32f};
 
 use crate::{Quality, SourceInfo};
 
@@ -121,12 +121,12 @@ pub fn from_craft_wb_scale(s: WbScale) -> lc::WbScale {
     }
 }
 
-fn to_craft_points(pts: &[lightcraft_geom::Point]) -> Vec<CraftPoint> {
+fn to_craft_points(pts: &[add_light_geom::Point]) -> Vec<CraftPoint> {
     pts.iter().map(|p| CraftPoint::new(p.x, p.y)).collect()
 }
 
-fn from_craft_points(pts: &[CraftPoint]) -> Vec<lightcraft_geom::Point> {
-    pts.iter().map(|p| lightcraft_geom::Point::new(p.x, p.y)).collect()
+fn from_craft_points(pts: &[CraftPoint]) -> Vec<add_light_geom::Point> {
+    pts.iter().map(|p| add_light_geom::Point::new(p.x, p.y)).collect()
 }
 
 pub fn to_craft_tone_curve(c: &lc::ToneCurve) -> ToneCurve {

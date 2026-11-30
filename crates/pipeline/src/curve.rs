@@ -3,8 +3,8 @@
 
 use std::ops::Deref;
 
-use lightcraft_color::spline::Lut1;
-use lightcraft_develop::ToneCurve;
+use add_light_color::spline::Lut1;
+use add_light_develop::ToneCurve;
 
 pub use craft_develop::curve::{PARAM_AMOUNTS, PARAM_LUT};
 

@@ -308,10 +308,10 @@ impl HdrCurve {
             _ => None,
         }
     }
-    pub(super) fn codec(self) -> lightcraft_codecs::HdrTransfer {
+    pub(super) fn codec(self) -> add_light_codecs::HdrTransfer {
         match self {
-            Self::Pq => lightcraft_codecs::HdrTransfer::Pq,
-            Self::Hlg => lightcraft_codecs::HdrTransfer::Hlg,
+            Self::Pq => add_light_codecs::HdrTransfer::Pq,
+            Self::Hlg => add_light_codecs::HdrTransfer::Hlg,
         }
     }
 }

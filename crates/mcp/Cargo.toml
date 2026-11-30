@@ -1,17 +1,17 @@
 [package]
-name = "lightcraft-mcp"
+name = "add-light-mcp"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "LightCraft MCP server (L5): JSON-RPC 2.0 over stdio, driving a running app or a headless session"
+description = "ADD Light MCP server (L5): JSON-RPC 2.0 over stdio, driving a running app or a headless session"
 
 [lints]
 workspace = true
 
 [dependencies]
 craft-mime = { workspace = true }
-lightcraft-engine = { workspace = true }
-lightcraft-codecs = { workspace = true }
-lightcraft-raster = { workspace = true }
+add-light-engine = { workspace = true }
+add-light-codecs = { workspace = true }
+add-light-raster = { workspace = true }
 serde_json = { workspace = true }
 log = { workspace = true }

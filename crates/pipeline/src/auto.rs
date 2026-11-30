@@ -1,7 +1,7 @@
 //! Auto tone and auto white balance, backed by `craft_develop::auto`.
 
-use lightcraft_develop::DevelopSettings;
-use lightcraft_raster::Rgb32f;
+use add_light_develop::DevelopSettings;
+use add_light_raster::Rgb32f;
 
 use crate::SourceInfo;
 
@@ -40,7 +40,7 @@ pub fn auto_wb(src: &Rgb32f, info: &SourceInfo) -> (f64, f64) {
     let wb_src = crate::bridge::to_craft_wb_source(info);
     let neutral = |rgb: [f64; 3]| {
         let cc = info.camera_color.as_deref()?;
-        lightcraft_raw::color::neutral_white(&cc.tags, cc.developed_for, rgb).map(crate::bridge::to_craft_xy)
+        add_light_raw::color::neutral_white(&cc.tags, cc.developed_for, rgb).map(crate::bridge::to_craft_xy)
     };
     let cb: Option<&dyn Fn([f64; 3]) -> Option<craft_color_transform::Xy>> =
         (info.camera_color.is_some() && info.raw && !info.relative_wb).then_some(&neutral);

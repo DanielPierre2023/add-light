@@ -1,6 +1,6 @@
 //! Linear colour NR with a fixed, denoised joint guide, backed by `craft_develop::nrc_joint`.
 
-use lightcraft_raster::Rgb32f;
+use add_light_raster::Rgb32f;
 
 pub use craft_develop::nrc_joint::{
     JointNoise, NoiseSample, SpeckBrake, noise_from_samples, noise_sample_stride, scale_plan, speck_brake, strength, tolerance,

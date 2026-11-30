@@ -2,7 +2,7 @@
 
 use std::borrow::Cow;
 
-use lightcraft_develop::DevelopSettings;
+use add_light_develop::DevelopSettings;
 
 pub use craft_develop::profiles::LOOK_IDS;
 

@@ -15,7 +15,7 @@ pub enum StartupView {
 }
 
 /// What the desktop app opens at launch (Settings ▸ General ▸ At launch; issue #1290). `--library`
-/// and `LIGHTCRAFT_LIBRARY` come first either way.
+/// and `ADD_LIGHT_LIBRARY` come first either way.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum LaunchLibrary {
@@ -46,7 +46,7 @@ pub const RECENT_LIBRARIES: usize = 8;
 pub enum AppearanceMode {
     /// Follow the operating system's dark/light setting (dark when it gives no answer).
     Auto,
-    /// The dark theme, whatever the system says (the default: LightCraft's look so far).
+    /// The dark theme, whatever the system says (the default: ADD Light's look so far).
     #[default]
     Dark,
     Light,
@@ -173,7 +173,7 @@ pub struct AppSettings {
     /// own in its `prefs.json`): handed to the session at launch and kept in step with it. Read
     /// leniently: a value this build doesn't know is the defaults, never the other settings lost.
     #[serde(deserialize_with = "lenient")]
-    pub background_prep: lightcraft_engine::prep::PrepSettings,
+    pub background_prep: add_light_engine::prep::PrepSettings,
     /// Shortcuts the user changed (Help ▸ Keyboard Shortcuts): command id → shortcut, `""` = none.
     pub keymap: crate::shortcuts::Keymap,
     /// Auto (follow the system), Dark or Light.
@@ -210,7 +210,7 @@ pub struct AppSettings {
     /// The answer to the first-launch offer of the lens database (Download / Not Now; Settings ▸ General ▸ Lens
     /// profiles changes it). A value this version doesn't read asks again.
     #[serde(deserialize_with = "lenient")]
-    pub lens_database: lightcraft_engine::lensfun_download::Offer,
+    pub lens_database: add_light_engine::lensfun_download::Offer,
 }
 
 /// Where File ▸ Import Lightroom Catalog… puts a catalog (Settings ▸ General ▸ Library). Saved as
@@ -391,13 +391,13 @@ impl AppSettings {
     /// source level. A full-size decode would replace the open photo's single full-resolution
     /// source in the cache, and nothing is gained by it.
     pub fn prefetch_edge(&self, wanted_px: f32, native_long_edge: usize, texture_side: usize) -> usize {
-        self.loupe_edge(wanted_px, native_long_edge, texture_side).min(lightcraft_engine::SourceLevel::Preview.max_edge())
+        self.loupe_edge(wanted_px, native_long_edge, texture_side).min(add_light_engine::SourceLevel::Preview.max_edge())
     }
 
     /// Long edge for the hover (preset / profile) and Before renders, which are stand-ins drawn
     /// over the loupe: capped at the preview source level like the old default.
     pub fn stand_in_edge(&self, loupe_edge: usize, texture_side: usize) -> usize {
-        loupe_edge.min(lightcraft_engine::SourceLevel::Preview.max_edge()).min(texture_side.max(MIN_TEXTURE_SIDE))
+        loupe_edge.min(add_light_engine::SourceLevel::Preview.max_edge()).min(texture_side.max(MIN_TEXTURE_SIDE))
     }
 
     /// Long edge of the zoomed frame a window render is cut from, for a photo drawn `drawn_long`
@@ -455,7 +455,7 @@ mod loupe_info_tests {
     fn an_unknown_background_preparation_value_costs_nothing_else() {
         let v = serde_json::json!({"filmNames": false, "backgroundPrep": {"culling": {"scope": "someday"}}});
         let read: AppSettings = serde_json::from_value(v).unwrap();
-        assert_eq!(read.background_prep, lightcraft_engine::prep::PrepSettings::default());
+        assert_eq!(read.background_prep, add_light_engine::prep::PrepSettings::default());
         assert!(!read.film_names);
     }
 

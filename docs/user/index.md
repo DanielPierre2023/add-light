@@ -1,16 +1,16 @@
 ---
-title: LightCraft
-description: LightCraft is a free, open-source photo library and raw developer, an alternative to Adobe Lightroom.
+title: ADD Light
+description: ADD Light is a free, open-source photo library and raw developer, an alternative to Adobe Lightroom.
 verified: 0.7.1
 ---
 
-LightCraft is a photo library and raw developer that runs on your own computer. It is an open-source alternative to Adobe Lightroom, written in Rust, and part of the Craft App Suite from the ArtCraft team.
+ADD Light is a photo library and raw developer that runs on your own computer. It is an open-source alternative to Adobe Lightroom, written in Rust. It is ADD Individual Solutions Ltd's modified version of LightCraft by the ArtCraft team, and is not made or endorsed by them.
 
-You import photos, sort them with ratings, flags and albums, and edit them without touching the originals. It reads raw files from Canon, Sony, Nikon, Fujifilm, Panasonic, Leica, Pentax and Olympus cameras, and DNG. There is no account, no cloud, no telemetry and no subscription. It runs on Windows, macOS and Linux, and in a web browser. LightCraft is in alpha, so expect rough edges.
+You import photos, sort them with ratings, flags and albums, and edit them without touching the originals. It reads raw files from Canon, Sony, Nikon, Fujifilm, Panasonic, Leica, Pentax and Olympus cameras, and DNG. There is no account, no cloud, no telemetry and no subscription. It runs on Windows, macOS and Linux, and in a web browser. ADD Light is in alpha, so expect rough edges.
 
 ## Start here
 
-- [Install LightCraft](getting-started/install.md)
+- [Install ADD Light](getting-started/install.md)
 - [Import photos](guides/import-photos.md)
 - [Rate, flag and label photos](guides/cull-photos.md)
 - [Edit a photo](guides/edit-a-photo.md)
@@ -24,4 +24,4 @@ You import photos, sort them with ratings, flags and albums, and edit them witho
 
 ## Get help
 
-Ask in [Discord](https://discord.gg/artcraft) or open an issue in the [issue tracker](https://github.com/storytold/lightcraft/issues). Say which system and camera you use, and your LightCraft version (**Help** > **About LightCraft**; on macOS, **LightCraft** > **About LightCraft**).
+Open an issue in the [issue tracker](https://github.com/DanielPierre2023/add-light/issues). Say which system and camera you use, and your ADD Light version (**Help** > **About ADD Light**; on macOS, **ADD Light** > **About ADD Light**).
