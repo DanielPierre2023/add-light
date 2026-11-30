@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 for want in '<UIRef Id="AddLightUI" />' 'Value="InstallDirDlg"' '<Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />' \
-    'Key="Software\ADD Light" Name="InstallFolder"' 'Value="LaunchADD Light"'; do
+    'Key="Software\ADD Light" Name="InstallFolder"' 'Value="LaunchAddLight"'; do
   grep -qF "$want" packaging/windows/add-light.wxs || { echo "::error::add-light.wxs lost: $want" >&2; exit 1; }
 done
 grep -qF '<DialogRef Id="ExitDialog" />' packaging/windows/add-light.wxs \
