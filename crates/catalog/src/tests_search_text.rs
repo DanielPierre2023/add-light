@@ -2,7 +2,7 @@
 //! ([`crate::index`]) rather than lower-casing every field of every photo on every keystroke. The
 //! cache must give the matches the fields give, and follow every edit of a field it holds.
 
-use lightcraft_meta::{Rect, Region, RegionKind};
+use add_light_meta::{Rect, Region, RegionKind};
 use serde_json::json;
 
 use super::*;

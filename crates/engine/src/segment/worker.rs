@@ -10,11 +10,11 @@
 //!
 //! Where the model runs ([`Placement`]): on macOS candle runs all of it on the GPU through Metal.
 //! Elsewhere candle runs on the CPU, and the backbone (most of the work) on the GPU with
-//! `lightcraft-gpu`'s wgpu kernels, unless the GPU is switched off (`LIGHTCRAFT_GPU=0`,
-//! `LIGHTCRAFT_GPU_BACKEND=off`, or Settings ▸ Performance ▸ Use the GPU for rendering, as for AI
+//! `add-light-gpu`'s wgpu kernels, unless the GPU is switched off (`ADD_LIGHT_GPU=0`,
+//! `ADD_LIGHT_GPU_BACKEND=off`, or Settings ▸ Performance ▸ Use the GPU for rendering, as for AI
 //! Denoise and faces); a GPU that can't be used or fails on a photo leaves the backbone to the CPU.
 //! Settings ▸ Performance ▸ AI masks ▸ CPU ([`Job::cpu`]) puts all of it on the CPU, on every
-//! platform, and so do `LIGHTCRAFT_GPU=0` and `LIGHTCRAFT_GPU_BACKEND=off` (macOS included, as
+//! platform, and so do `ADD_LIGHT_GPU=0` and `ADD_LIGHT_GPU_BACKEND=off` (macOS included, as
 //! for AI Denoise and the face models).
 //!
 //! Where candle runs the model on the GPU (Metal on macOS), a job that fails there (a panic or an
@@ -32,8 +32,8 @@ use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
-use lightcraft_develop::SegMask;
-use lightcraft_segment::{
+use add_light_develop::SegMask;
+use add_light_segment::{
     BackboneAccel, Device, Encoded, Sam3, WeightReader,
     remote::{self, Operation, Request, text_logits},
 };
@@ -49,7 +49,7 @@ pub const IDLE_UNLOAD: Duration = Duration::from_secs(10 * 60);
 pub enum Kind {
     /// Load the model and encode the photo (so the first click is fast).
     Prepare,
-    Clicks(Vec<lightcraft_segment::Click>),
+    Clicks(Vec<add_light_segment::Click>),
     Text(String),
     /// The photo's subject among its people and animals (`Sam3::segment_subject`); `focus`: where
     /// the camera focused (normalized), when the file records it. No result: the subject is
@@ -102,7 +102,7 @@ pub struct Outcome {
 
 /// The notice of the job after which the model runs on the CPU.
 pub const GPU_FAILED: &str =
-    "The GPU couldn't run the AI mask model, so it runs on the CPU until LightCraft restarts (slower). Details are in the log.";
+    "The GPU couldn't run the AI mask model, so it runs on the CPU until ADD Light restarts (slower). Details are in the log.";
 
 /// Why a job failed.
 #[derive(Debug)]
@@ -133,9 +133,9 @@ impl From<&str> for Failure {
     }
 }
 
-impl From<lightcraft_segment::Error> for Failure {
-    fn from(e: lightcraft_segment::Error) -> Self {
-        if matches!(e, lightcraft_segment::Error::Candle(_)) { Failure::Model(e.to_string()) } else { Failure::Other(e.to_string()) }
+impl From<add_light_segment::Error> for Failure {
+    fn from(e: add_light_segment::Error) -> Self {
+        if matches!(e, add_light_segment::Error::Candle(_)) { Failure::Model(e.to_string()) } else { Failure::Other(e.to_string()) }
     }
 }
 
@@ -162,7 +162,7 @@ pub struct Backend {
     /// What the backbone (the 32-layer ViT, most of the work) runs on: a GPU's name ("NVIDIA
     /// GeForce RTX 5070 (Vulkan)"), "Metal GPU" or "CPU". `None` until the model first loads.
     pub device: Option<String>,
-    /// What runs the backbone: "wgpu" (LightCraft's GPU kernels) or "candle".
+    /// What runs the backbone: "wgpu" (ADD Light's GPU kernels) or "candle".
     pub runtime: Option<String>,
     /// What runs the rest (the necks and the click and text heads): "CPU" or "Metal GPU", with the parts the GPU
     /// accelerator runs ("CPU; the necks on the GPU").
@@ -201,8 +201,8 @@ fn placement(best_is_cpu: bool, switched_off: Option<String>, cpu: bool) -> Plac
 }
 
 /// Where the model is to run now: [`placement`], unless candle's GPU failed on it this session (`failed`: why;
-/// the CPU until LightCraft restarts) or the environment switches the GPU off (`LIGHTCRAFT_GPU=0`,
-/// `LIGHTCRAFT_GPU_BACKEND=off`), which keeps it off Metal too.
+/// the CPU until ADD Light restarts) or the environment switches the GPU off (`ADD_LIGHT_GPU=0`,
+/// `ADD_LIGHT_GPU_BACKEND=off`), which keeps it off Metal too.
 fn wanted(best_is_cpu: bool, cpu: bool, failed: Option<&str>) -> Placement {
     if cpu {
         return placement(best_is_cpu, None, true);
@@ -210,10 +210,10 @@ fn wanted(best_is_cpu: bool, cpu: bool, failed: Option<&str>) -> Placement {
     if let Some(why) = failed {
         return Placement::Cpu(why.into());
     }
-    if let Some(why) = lightcraft_gpu::env_off_reason() {
+    if let Some(why) = add_light_gpu::env_off_reason() {
         return Placement::Cpu(why.into());
     }
-    placement(best_is_cpu, lightcraft_gpu::switched_off(), false)
+    placement(best_is_cpu, add_light_gpu::switched_off(), false)
 }
 
 /// Whether a model loaded for `loaded` runs somewhere else than `wanted` (it must load again), candle's best device
@@ -235,11 +235,11 @@ fn moves(loaded: &Placement, wanted: &Placement, best_is_cpu: bool) -> bool {
     runs(loaded) != runs(wanted)
 }
 
-/// Builds the GPU backbone from the checkpoint (`lightcraft_gpu::sam3::backbone`; tests use fakes).
+/// Builds the GPU backbone from the checkpoint (`add_light_gpu::sam3::backbone`; tests use fakes).
 type MakeAccel = fn(&WeightReader) -> Result<Box<dyn BackboneAccel>, String>;
 
 /// Load the model in `dir` as `placement` says, on `best` (candle's best device).
-fn load(dir: &Path, best: Device, placement: &Placement, make: MakeAccel) -> lightcraft_segment::Result<Sam3> {
+fn load(dir: &Path, best: Device, placement: &Placement, make: MakeAccel) -> add_light_segment::Result<Sam3> {
     match placement {
         Placement::Best => Sam3::load_on(dir, best),
         Placement::Cpu(_) => Sam3::load_on(dir, Device::Cpu),
@@ -372,7 +372,7 @@ impl Worker {
         // (re)start the thread
         let (tx, rx) = mpsc::channel();
         let shared = self.shared.clone();
-        match std::thread::Builder::new().name("sam3".into()).spawn(move || run(&rx, &shared, IDLE_UNLOAD, lightcraft_segment::GPU_BUILD)) {
+        match std::thread::Builder::new().name("sam3".into()).spawn(move || run(&rx, &shared, IDLE_UNLOAD, add_light_segment::GPU_BUILD)) {
             Ok(t) => {
                 self.thread = Some(t);
                 self.tx = Some(tx.clone());
@@ -442,7 +442,7 @@ fn run(rx: &mpsc::Receiver<Job>, shared: &Shared, idle: Duration, metal: bool) {
             continue;
         }
         // on candle's GPU: what a retry on the CPU needs (running the job takes them)
-        let on_gpu = metal && gpu_failed.is_none() && !job.cpu && lightcraft_gpu::env_off_reason().is_none() && remote::configured().is_none();
+        let on_gpu = metal && gpu_failed.is_none() && !job.cpu && add_light_gpu::env_off_reason().is_none() && remote::configured().is_none();
         let retry = on_gpu.then(|| (job.kind.clone(), job.render.clone()));
         let mut result = attempt(&mut state, shared, &mut job, gpu_failed.as_deref());
         let mut notice = None;
@@ -456,7 +456,7 @@ fn run(rx: &mpsc::Receiver<Job>, shared: &Shared, idle: Duration, metal: bool) {
             log::warn!("SAM 3 failed on the GPU ({why}); trying the CPU");
             state = State::default();
             (job.kind, job.render) = (kind, render);
-            let reason = format!("the GPU couldn't run it ({why}); the CPU until LightCraft restarts");
+            let reason = format!("the GPU couldn't run it ({why}); the CPU until ADD Light restarts");
             match attempt(&mut state, shared, &mut job, Some(&reason)) {
                 Ok(r) => {
                     log::warn!("SAM 3 runs on the CPU from now on: it failed on the GPU and works on the CPU");
@@ -519,11 +519,11 @@ fn model<'a>(state: &'a mut State, shared: &Shared, dir: &Path, cpu: bool, faile
         let t = web_time::Instant::now();
         // with the CPU chosen (or forced) candle's best device isn't asked for (on macOS that sets up Metal):
         // it counts as Metal on macOS and the CPU elsewhere when the choice changes back
-        let skip = cpu || failed.is_some() || lightcraft_gpu::env_off_reason().is_some();
-        let best = if skip { Device::Cpu } else { lightcraft_segment::best_device() };
+        let skip = cpu || failed.is_some() || add_light_gpu::env_off_reason().is_some();
+        let best = if skip { Device::Cpu } else { add_light_segment::best_device() };
         let best_is_cpu = if skip { !cfg!(target_os = "macos") } else { best.is_cpu() };
         let placement = wanted(best_is_cpu, cpu, failed);
-        let m = load(dir, best, &placement, lightcraft_gpu::sam3::backbone)?;
+        let m = load(dir, best, &placement, add_light_gpu::sam3::backbone)?;
         log::info!("SAM 3 loaded in {:?}: the backbone on the {}, the rest on the {}", t.elapsed(), m.backbone_device(), m.heads_device());
         note_loaded(shared, &m, &placement);
         state.model = Some((dir.to_path_buf(), m));
@@ -631,8 +631,8 @@ fn remote_job(state: &mut State, shared: &Shared, job: &mut Job, endpoint: &str)
         client.key = Some(job.key);
     }
     Ok(logits.map(|l| match region {
-        Some(r) => SegMask::from_logits_in(lightcraft_segment::MASK_SIDE, &l, r),
-        None => SegMask::from_logits(lightcraft_segment::MASK_SIDE, &l),
+        Some(r) => SegMask::from_logits_in(add_light_segment::MASK_SIDE, &l, r),
+        None => SegMask::from_logits(add_light_segment::MASK_SIDE, &l),
     }))
 }
 
@@ -644,7 +644,7 @@ fn run_job(state: &mut State, shared: &Shared, job: &mut Job, failed: Option<&st
         }
         return result.map_err(|e| Failure::Other(format!("Remote SAM 3 failed: {e}. Check the worker and SSH tunnel, then retry.")));
     }
-    let side = lightcraft_segment::MASK_SIDE;
+    let side = add_light_segment::MASK_SIDE;
     match std::mem::replace(&mut job.kind, Kind::Prepare) {
         Kind::Prepare => {
             encoded(state, shared, job, failed)?;
@@ -693,11 +693,11 @@ fn run_job(state: &mut State, shared: &Shared, job: &mut Job, failed: Option<&st
             }
             let logits = match prompt {
                 Prompt::Clicks(clicks) => {
-                    let inside: Vec<lightcraft_segment::Click> = clicks
+                    let inside: Vec<add_light_segment::Click> = clicks
                         .iter()
                         .map(|c| ((c.at.x - region[0]) / rw, (c.at.y - region[1]) / rh, c.include))
                         .filter(|(x, y, _)| (0.0..=1.0).contains(x) && (0.0..=1.0).contains(y))
-                        .map(|(x, y, positive)| lightcraft_segment::Click { x: x as f32, y: y as f32, positive })
+                        .map(|(x, y, positive)| add_light_segment::Click { x: x as f32, y: y as f32, positive })
                         .collect();
                     if !inside.iter().any(|c| c.positive) {
                         return Ok(None);
@@ -766,10 +766,10 @@ mod tests {
         let (tx, rx) = mpsc::channel();
         let (jtx, jrx) = mpsc::channel();
         let clicks = |n: usize| Tag::Clicks {
-            photo: lightcraft_catalog::PhotoId(1),
+            photo: add_light_catalog::PhotoId(1),
             mask: 1,
             comp: 0,
-            hint: vec![lightcraft_geom::Point::new(0.5, 0.5); n],
+            hint: vec![add_light_geom::Point::new(0.5, 0.5); n],
             exclude: vec![],
         };
         for n in 1..=3 {
@@ -792,7 +792,7 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let mut st = 2u64.to_le_bytes().to_vec();
         st.extend_from_slice(b"{}");
-        std::fs::write(dir.join(lightcraft_segment::WEIGHTS_FILE), st).unwrap();
+        std::fs::write(dir.join(add_light_segment::WEIGHTS_FILE), st).unwrap();
         std::fs::write(dir.join("vocab.json"), "{}").unwrap();
         std::fs::write(dir.join("merges.txt"), "").unwrap();
         dir
@@ -836,7 +836,7 @@ mod tests {
     fn the_backbone_goes_to_the_gpu_only_where_candle_has_none_and_the_gpu_is_on() {
         // macOS: candle runs everything on Metal, as before (the GPU switches are wgpu's)
         assert_eq!(placement(false, None, false), Placement::Best);
-        assert_eq!(placement(false, Some("disabled by LIGHTCRAFT_GPU=0".into()), false), Placement::Best);
+        assert_eq!(placement(false, Some("disabled by ADD_LIGHT_GPU=0".into()), false), Placement::Best);
         // elsewhere: the backbone on the GPU unless it is switched off
         assert_eq!(placement(true, None, false), Placement::GpuBackbone);
         let off = "disabled by the GPU rendering preference (app.gpu)";
@@ -848,7 +848,7 @@ mod tests {
         let chosen = Placement::Cpu(super::super::CPU_CHOSEN.into());
         // macOS (Metal) and elsewhere, the GPU on or off
         for best_is_cpu in [false, true] {
-            for off in [None, Some("disabled by LIGHTCRAFT_GPU=0".to_string())] {
+            for off in [None, Some("disabled by ADD_LIGHT_GPU=0".to_string())] {
                 assert_eq!(placement(best_is_cpu, off.clone(), true), chosen, "{best_is_cpu} {off:?}");
             }
         }
@@ -871,8 +871,8 @@ mod tests {
         assert!(moves(&placement(false, None, true), &placement(false, None, false), false));
         assert!(moves(&Placement::GpuBackbone, &chosen(), true));
         // the CPU for one reason or the other: it stays loaded
-        assert!(!moves(&cpu("disabled by LIGHTCRAFT_GPU=0"), &chosen(), true));
-        assert!(!moves(&chosen(), &cpu("disabled by LIGHTCRAFT_GPU=0"), false));
+        assert!(!moves(&cpu("disabled by ADD_LIGHT_GPU=0"), &chosen(), true));
+        assert!(!moves(&chosen(), &cpu("disabled by ADD_LIGHT_GPU=0"), false));
         assert!(!moves(&Placement::GpuBackbone, &placement(true, None, false), true));
     }
 
@@ -908,7 +908,7 @@ mod tests {
     #[test]
     fn with_the_gpu_switched_off_the_gpu_backbone_is_never_built() {
         let dir = empty_model("off");
-        let off = Placement::Cpu("disabled by LIGHTCRAFT_GPU_BACKEND=off".into());
+        let off = Placement::Cpu("disabled by ADD_LIGHT_GPU_BACKEND=off".into());
         // candle loads (and fails: the checkpoint is empty), without touching the GPU
         assert!(load(&dir, Device::Cpu, &off, never).is_err());
         assert!(load(&dir, Device::Cpu, &Placement::Best, never).is_err());
@@ -943,7 +943,7 @@ mod tests {
         // the CPU chosen in Settings still says so
         assert_eq!(wanted(false, true, Some("x")), Placement::Cpu(super::super::CPU_CHOSEN.into()));
         // otherwise as `placement`, with the environment switches deciding for Metal too
-        let want = match lightcraft_gpu::env_off_reason() {
+        let want = match add_light_gpu::env_off_reason() {
             Some(why) => Placement::Cpu(why.into()),
             None => Placement::Best,
         };
@@ -971,9 +971,9 @@ mod tests {
 
     /// The tests of the CPU fallback assume the GPU isn't switched off in the environment (it never is tried then).
     fn gpu_allowed() -> bool {
-        let ok = lightcraft_gpu::env_off_reason().is_none();
+        let ok = add_light_gpu::env_off_reason().is_none();
         if !ok {
-            lightcraft_testkit::skip!(Gpu, "the GPU is switched off in the environment");
+            add_light_testkit::skip!(Gpu, "the GPU is switched off in the environment");
         }
         ok
     }

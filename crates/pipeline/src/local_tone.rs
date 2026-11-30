@@ -1,9 +1,9 @@
 //! The camera's local tone mapping: a raw's DNG `ProfileGainTableMap`, backed by `craft_develop::local_tone`.
 
-use lightcraft_develop::DevelopSettings;
-use lightcraft_geom::Point;
-use lightcraft_raster::Rgb32f;
-use lightcraft_raw::gaintable::{GainTableMap, SourcePlacement};
+use add_light_develop::DevelopSettings;
+use add_light_geom::Point;
+use add_light_raster::Rgb32f;
+use add_light_raw::gaintable::{GainTableMap, SourcePlacement};
 
 use crate::{Plan, SourceInfo};
 
@@ -33,14 +33,14 @@ pub fn apply(img: &mut Rgb32f, info: &SourceInfo, p: &Plan<'_>) {
         placement: craft_develop::sensor::gaintable::SourcePlacement {
             rect: lt.placement.rect,
             orientation: match lt.placement.orientation {
-                lightcraft_geom::Orientation::Normal => craft_geom::Orientation::Normal,
-                lightcraft_geom::Orientation::FlipH => craft_geom::Orientation::FlipH,
-                lightcraft_geom::Orientation::Rotate180 => craft_geom::Orientation::Rotate180,
-                lightcraft_geom::Orientation::FlipV => craft_geom::Orientation::FlipV,
-                lightcraft_geom::Orientation::Transpose => craft_geom::Orientation::Transpose,
-                lightcraft_geom::Orientation::Rotate90 => craft_geom::Orientation::Rotate90,
-                lightcraft_geom::Orientation::Transverse => craft_geom::Orientation::Transverse,
-                lightcraft_geom::Orientation::Rotate270 => craft_geom::Orientation::Rotate270,
+                add_light_geom::Orientation::Normal => craft_geom::Orientation::Normal,
+                add_light_geom::Orientation::FlipH => craft_geom::Orientation::FlipH,
+                add_light_geom::Orientation::Rotate180 => craft_geom::Orientation::Rotate180,
+                add_light_geom::Orientation::FlipV => craft_geom::Orientation::FlipV,
+                add_light_geom::Orientation::Transpose => craft_geom::Orientation::Transpose,
+                add_light_geom::Orientation::Rotate90 => craft_geom::Orientation::Rotate90,
+                add_light_geom::Orientation::Transverse => craft_geom::Orientation::Transverse,
+                add_light_geom::Orientation::Rotate270 => craft_geom::Orientation::Rotate270,
             },
         },
     };

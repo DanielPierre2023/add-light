@@ -1,6 +1,6 @@
 //! DNG colour model (Adobe DNG Specification 1.7, chapter 6), backed by `craft_develop::sensor::color`.
 
-use lightcraft_color::{Mat3, Xy};
+use add_light_color::{Mat3, Xy};
 use serde::{Deserialize, Serialize};
 
 use crate::{ColorData, RawImage};
@@ -105,6 +105,6 @@ pub fn camera_to_rec2020(raw: &RawImage, wb_xy: Xy) -> (Mat3, [f32; 3]) {
     (crate::bridge::from_craft_mat3(m), wb)
 }
 
-pub fn grey_world(img: &lightcraft_raster::Rgb32f) -> [f32; 3] {
+pub fn grey_world(img: &add_light_raster::Rgb32f) -> [f32; 3] {
     craft_develop::sensor::color::grey_world(&crate::bridge::to_craft_rgb32f(img))
 }

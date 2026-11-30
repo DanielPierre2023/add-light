@@ -1,9 +1,9 @@
-//! Adapters between `lightcraft_*` types and `craft_*` types for delegating to `craft_develop::sensor`.
+//! Adapters between `add_light_*` types and `craft_*` types for delegating to `craft_develop::sensor`.
 
+use add_light_color::{Mat3, Xy};
+use add_light_raster::Rgb32f;
 use craft_color_transform::{Mat3 as CraftMat3, Xy as CraftXy};
 use craft_develop::raster::Rgb32f as CraftRgb32f;
-use lightcraft_color::{Mat3, Xy};
-use lightcraft_raster::Rgb32f;
 
 use crate::{ColorData, RawData, RawImage};
 

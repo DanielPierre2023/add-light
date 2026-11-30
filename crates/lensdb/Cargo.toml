@@ -1,5 +1,5 @@
 [package]
-name = "lightcraft-lensdb"
+name = "add-light-lensdb"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -9,6 +9,6 @@ description = "Lens correction profiles: distortion, TCA and vignetting models, 
 workspace = true
 
 [dependencies]
-lightcraft-develop = { workspace = true }
-lightcraft-geom = { workspace = true }
+add-light-develop = { workspace = true }
+add-light-geom = { workspace = true }
 craft-xml = { workspace = true }

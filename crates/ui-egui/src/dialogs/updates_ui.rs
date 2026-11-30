@@ -6,7 +6,7 @@
 
 use serde_json::Value;
 
-use crate::LightcraftApp;
+use crate::AddLightApp;
 
 #[cfg(not(target_arch = "wasm32"))]
 use craft_update::dialog::{CheckResultDialog, CheckResultResponse};
@@ -50,7 +50,7 @@ impl Default for Runtime {
     }
 }
 
-impl LightcraftApp {
+impl AddLightApp {
     /// Whether the app asks for a newer release when it starts (off until the desktop app turns it on).
     #[cfg(not(target_arch = "wasm32"))]
     pub fn set_startup_update_check(&mut self, on: bool) {
@@ -69,7 +69,7 @@ impl LightcraftApp {
 }
 
 /// The update prompt owns the keyboard while it is open: shortcuts must not reach the library behind it.
-pub(crate) fn blocks_input(app: &LightcraftApp) -> bool {
+pub(crate) fn blocks_input(app: &AddLightApp) -> bool {
     #[cfg(not(target_arch = "wasm32"))]
     {
         !crate::channel::is_nightly() && app.updates_rt.updater.prompt_open()
@@ -81,12 +81,12 @@ pub(crate) fn blocks_input(app: &LightcraftApp) -> bool {
     }
 }
 
-pub(crate) fn check(app: &mut LightcraftApp) -> Result<Value, String> {
+pub(crate) fn check(app: &mut AddLightApp) -> Result<Value, String> {
     #[cfg(not(target_arch = "wasm32"))]
     {
         if crate::channel::is_nightly() {
             // Also keeps a command-palette or shortcut invocation from asking the stable feed.
-            return Err("LightCraft Nightly is updated by the ArtCraft Launcher".into());
+            return Err("ADD Light Nightly is updated by the ArtCraft Launcher".into());
         }
         app.updates_rt.check_requested = true;
         if let Some(ctx) = &app.updates_rt.repaint {
@@ -102,7 +102,7 @@ pub(crate) fn check(app: &mut LightcraftApp) -> Result<Value, String> {
     }
 }
 
-pub(crate) fn tick(app: &mut LightcraftApp, ctx: &egui::Context) {
+pub(crate) fn tick(app: &mut AddLightApp, ctx: &egui::Context) {
     #[cfg(not(target_arch = "wasm32"))]
     {
         if crate::channel::is_nightly() {
@@ -129,7 +129,7 @@ fn result_window_shows(status: &Status, prompt_open: bool) -> bool {
     !prompt_open && !matches!(status, Status::Idle)
 }
 
-pub(crate) fn show(app: &mut LightcraftApp, ctx: &egui::Context) {
+pub(crate) fn show(app: &mut AddLightApp, ctx: &egui::Context) {
     #[cfg(not(target_arch = "wasm32"))]
     {
         if crate::channel::is_nightly() {
@@ -160,7 +160,7 @@ pub(crate) fn show(app: &mut LightcraftApp, ctx: &egui::Context) {
     #[cfg(target_arch = "wasm32")]
     if app.updates_rt.manual_window_open {
         let mut open = true;
-        let shown = egui::Window::new(crate::i18n::tr("LightCraft Updates"))
+        let shown = egui::Window::new(crate::i18n::tr("ADD Light Updates"))
             .open(&mut open)
             .collapsible(false)
             .resizable(false)
@@ -187,7 +187,7 @@ pub(crate) fn show(app: &mut LightcraftApp, ctx: &egui::Context) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use lightcraft_engine::Session;
+    use add_light_engine::Session;
 
     #[test]
     fn default_runtime_is_idle() {
@@ -231,13 +231,13 @@ mod tests {
     #[test]
     #[cfg(not(target_arch = "wasm32"))]
     fn startup_prompt_shows_and_closes() {
-        let mut app = LightcraftApp::new(Session::new(), Default::default());
+        let mut app = AddLightApp::new(Session::new(), Default::default());
         let ctx = egui::Context::default();
         let release = craft_update::Release {
             tag: "v99.0.0".into(),
             version: craft_update::parse_version("99.0.0"),
-            name: "LightCraft 99.0.0".into(),
-            html_url: "https://github.com/storytold/lightcraft/releases/tag/v99.0.0".into(),
+            name: "ADD Light 99.0.0".into(),
+            html_url: "https://github.com/DanielPierre2023/add-light/releases/tag/v99.0.0".into(),
             ..Default::default()
         };
         // A missing pins file means stable releases, whatever the launcher on this machine chose.

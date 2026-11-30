@@ -8,7 +8,7 @@ use serde_json::json;
 
 use crate::headless::Headless;
 use crate::state::Dialog;
-use crate::{LightcraftApp, Services};
+use crate::{AddLightApp, Services};
 
 const T: Duration = Duration::from_secs(20);
 
@@ -21,8 +21,8 @@ fn temp(tag: &str) -> PathBuf {
 
 /// A synthetic defringe model and its manifest → the model file.
 fn model_file(dir: &Path) -> String {
-    let bytes = lightcraft_denoise::synthetic::defringe_onnx([-3.0, 3.0, 10.0]);
-    let sha = lightcraft_denoise::hash::sha256_hex(&bytes);
+    let bytes = add_light_denoise::synthetic::defringe_onnx([-3.0, 3.0, 10.0]);
+    let sha = add_light_denoise::hash::sha256_hex(&bytes);
     std::fs::write(dir.join("push.onnx"), &bytes).unwrap();
     let m = json!({"id": "push", "name": "Test push", "version": "2", "licence": "MIT", "file": "push.onnx", "sha256": sha, "contract": "lightcraftDefringe1", "notice": "Trained on nothing at all."});
     std::fs::write(dir.join("defringe-model.json"), serde_json::to_vec(&m).unwrap()).unwrap();
@@ -32,9 +32,9 @@ fn model_file(dir: &Path) -> String {
 /// Detail view of the demo photo with Optics ▸ Defringe open, its model folder in `dir`.
 fn defringe_open(dir: &Path) -> Headless {
     let services = Services { png: None, ..Default::default() };
-    let mut session = lightcraft_engine::Session::with_demo();
+    let mut session = add_light_engine::Session::with_demo();
     session.set_aidefringe_models_dir(Some(dir.join("defringe-models")));
-    let app = LightcraftApp::new(session, services);
+    let app = AddLightApp::new(session, services);
     let mut h = Headless::new(app, [1200.0, 1600.0], 1.0);
     let r = h.request("ui.set", json!({"view": "detail"}), T);
     assert_eq!(r["ok"], true, "{r}");

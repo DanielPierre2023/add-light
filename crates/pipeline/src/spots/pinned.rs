@@ -17,11 +17,11 @@
 //! * the edge values are a light blur of the outside, so that the noise of one ring of pixels doesn't
 //!   ripple through the fill.
 //!
-//! The fill is `lightcraft_inpaint::membrane_fill` (cascadic SOR). See `docs/process-versions.md` (V14).
+//! The fill is `add_light_inpaint::membrane_fill` (cascadic SOR). See `docs/process-versions.md` (V14).
 
-use lightcraft_color::luminance_2020;
-use lightcraft_raster::Plane;
-use lightcraft_raster::blur::gaussian;
+use add_light_color::luminance_2020;
+use add_light_raster::Plane;
+use add_light_raster::blur::gaussian;
 
 /// Added before taking logs (scene-linear, diffuse white near 1): keeps black finite and makes the
 /// heal additive rather than multiplicative far below it.
@@ -177,7 +177,7 @@ fn solve(p: &Patch<'_>, cover: &[bool], edge: &[Vec<f32>; 3], sub: &SubBox) -> V
             }
         }
     }
-    lightcraft_inpaint::membrane_fill(sub.w, sub.h, 3, &field, &unknown)
+    add_light_inpaint::membrane_fill(sub.w, sub.h, 3, &field, &unknown)
 }
 
 /// Whether pixel (x, y) has a 4-neighbour inside the spot.
@@ -216,9 +216,9 @@ mod tests {
     use super::super::{HealMethod, MAX_SPOT_SPAN, apply};
     use super::{MAX_PIXELS, Patch, heal};
     use crate::geometry::Frame;
-    use lightcraft_develop::{DevelopSettings, Process, Spot, SpotMode};
-    use lightcraft_geom::Point;
-    use lightcraft_raster::Rgb32f;
+    use add_light_develop::{DevelopSettings, Process, Spot, SpotMode};
+    use add_light_geom::Point;
+    use add_light_raster::Rgb32f;
 
     const W: usize = 256;
 

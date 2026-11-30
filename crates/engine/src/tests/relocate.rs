@@ -2,7 +2,7 @@
 //!
 //! Scenarios, in the words of someone whose folder is not where the library looks for it:
 //!
-//! * Given a folder of the library that was moved or renamed outside LightCraft (or whose
+//! * Given a folder of the library that was moved or renamed outside ADD Light (or whose
 //!   catalog came from another computer), when the person says where it is now, its photos —
 //!   those in the folders inside it and in Recently Deleted too — point at the same places below
 //!   the new folder. No file is touched, and it is one undo step.
@@ -18,7 +18,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 
-use lightcraft_catalog::{ColorLabel, Filter, Op, PhotoId, Source};
+use add_light_catalog::{ColorLabel, Filter, Op, PhotoId, Source};
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -49,8 +49,8 @@ impl Drop for Scratch {
 fn write_png(path: &str, seed: u8) {
     let (w, h) = (24usize, 16usize);
     let data: Vec<[u8; 4]> = (0..w * h).map(|i| [(i % w * 9) as u8, (i / w * 13) as u8, seed, 255]).collect();
-    let img = lightcraft_raster::Rgba8 { width: w, height: h, data };
-    let bytes = lightcraft_codecs::encode_png(&lightcraft_codecs::EncodeImage::rgba8(&img), &lightcraft_codecs::EncodeMeta::default()).unwrap();
+    let img = add_light_raster::Rgba8 { width: w, height: h, data };
+    let bytes = add_light_codecs::encode_png(&add_light_codecs::EncodeImage::rgba8(&img), &add_light_codecs::EncodeMeta::default()).unwrap();
     std::fs::create_dir_all(Path::new(path).parent().unwrap()).unwrap();
     std::fs::write(path, bytes).unwrap();
 }
@@ -65,7 +65,7 @@ fn library(dir: &Scratch) -> Session {
     s
 }
 
-/// The folder moved away whole, outside LightCraft: `trip` is now `archive/journey`.
+/// The folder moved away whole, outside ADD Light: `trip` is now `archive/journey`.
 fn moved_away(dir: &Scratch) -> String {
     std::fs::create_dir_all(dir.0.join("archive")).unwrap();
     std::fs::rename(dir.0.join("trip"), dir.0.join("archive/journey")).unwrap();
@@ -107,7 +107,7 @@ fn refused(s: &mut Session, params: Value) -> String {
 }
 
 #[test]
-fn a_folder_moved_outside_lightcraft_is_located_and_its_photos_follow() {
+fn a_folder_moved_outside_add_light_is_located_and_its_photos_follow() {
     let dir = Scratch::new("follow");
     let mut s = library(&dir);
     let now = moved_away(&dir);
@@ -701,8 +701,8 @@ fn files_that_did_go_one_level_down_are_told_by_their_content() {
 fn write_other(path: &str) {
     let (w, h) = (40usize, 30usize);
     let data: Vec<[u8; 4]> = (0..w * h).map(|i| [(i * 7) as u8, (i * 3) as u8, (i / 5) as u8, 255]).collect();
-    let img = lightcraft_raster::Rgba8 { width: w, height: h, data };
-    let bytes = lightcraft_codecs::encode_png(&lightcraft_codecs::EncodeImage::rgba8(&img), &lightcraft_codecs::EncodeMeta::default()).unwrap();
+    let img = add_light_raster::Rgba8 { width: w, height: h, data };
+    let bytes = add_light_codecs::encode_png(&add_light_codecs::EncodeImage::rgba8(&img), &add_light_codecs::EncodeMeta::default()).unwrap();
     assert_ne!(bytes.len() as u64, std::fs::metadata(path).unwrap().len(), "the test needs another size");
     std::fs::write(path, bytes).unwrap();
 }
@@ -788,7 +788,7 @@ fn a_place_inside_the_folder_in_other_letter_case_is_the_same_place() {
     write_png(&dir.path("a/x.png"), 1);
     write_png(&dir.path("a/B/x.png"), 2);
     if !Path::new(&dir.path("a/b/x.png")).is_file() {
-        lightcraft_testkit::skip!(System, "this disk tells `B` from `b`, so `a/b` is no folder");
+        add_light_testkit::skip!(System, "this disk tells `B` from `b`, so `a/b` is no folder");
         return;
     }
     let mut s = Session::new().with_fs();
@@ -893,7 +893,7 @@ fn looking_that_was_stopped_found_nothing_out() {
 fn a_files_content_read_in_pieces_is_the_content_import_recorded() {
     let bytes: Vec<u8> = (0..300_000u32).map(|i| (i.wrapping_mul(2_654_435_761) >> 13) as u8).collect();
     let pieces = crate::cmd::missing::hash_reader(&bytes[..]).unwrap();
-    assert_eq!(pieces, lightcraft_preview::hash_bytes(&bytes).to_string());
+    assert_eq!(pieces, add_light_preview::hash_bytes(&bytes).to_string());
 }
 
 // ── Third review: files shared below the two folders, and a browsed file that is another picture ─

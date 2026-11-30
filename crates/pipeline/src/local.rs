@@ -4,10 +4,10 @@
 
 use std::sync::Arc;
 
-use lightcraft_color::Xy;
-use lightcraft_develop::DevelopSettings;
-use lightcraft_raster::blur::{gauss_taps, gaussian, gaussian_taps};
-use lightcraft_raster::{Plane, Rgb32f, par_join};
+use add_light_color::Xy;
+use add_light_develop::DevelopSettings;
+use add_light_raster::blur::{gauss_taps, gaussian, gaussian_taps};
+use add_light_raster::{Plane, Rgb32f, par_join};
 
 use crate::geometry::Frame;
 use crate::{Prepared, Quality, SourceInfo, masks, timed};
@@ -57,7 +57,7 @@ pub fn checked_wb(s: &DevelopSettings) -> bool {
 pub fn wb_matrix_for(info: &SourceInfo, s: &DevelopSettings) -> Option<[[f32; 3]; 3]> {
     let rebalance = |target: craft_color_transform::Xy| {
         let cc = info.camera_color.as_deref()?;
-        lightcraft_raw::color::rebalance(&cc.tags, cc.developed_for, crate::bridge::from_craft_xy(target)).map(crate::bridge::to_craft_mat3)
+        add_light_raw::color::rebalance(&cc.tags, cc.developed_for, crate::bridge::from_craft_xy(target)).map(crate::bridge::to_craft_mat3)
     };
     let cb: Option<&dyn Fn(craft_color_transform::Xy) -> Option<craft_color_transform::Mat3>> =
         (info.camera_color.is_some() && info.raw && !info.relative_wb).then_some(&rebalance);

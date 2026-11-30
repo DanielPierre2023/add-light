@@ -8,7 +8,7 @@ v3 policy; its `producer_workflow_id` is the registration ID of `nightly.yml` on
 (`430015151`), read with:
 
 ```bash
-gh api repos/storytold/lightcraft/actions/workflows/nightly.yml --jq .id
+gh api repos/DanielPierre2023/add-light/actions/workflows/nightly.yml --jq .id
 ```
 
 The callers pass no platform secrets. The unsigned reusable caller's maximum OIDC/attestation
@@ -69,15 +69,15 @@ Read on 2026-11-24; re-read anything that may have moved before `nightly-signer`
 
 | Field | Value | Source |
 |---|---|---|
-| `repository_id` | `1398185212` | `gh api repos/storytold/lightcraft --jq .id` |
-| `producer_workflow_id` | `430015151` | `gh api repos/storytold/lightcraft/actions/workflows/nightly.yml --jq .id` (path `.github/workflows/nightly.yml`, state `active`) |
+| `repository_id` | `1398185212` | `gh api repos/DanielPierre2023/add-light --jq .id` |
+| `producer_workflow_id` | `430015151` | `gh api repos/DanielPierre2023/add-light/actions/workflows/nightly.yml --jq .id` (path `.github/workflows/nightly.yml`, state `active`) |
 | `producer_tooling_revision`, `signer_tooling_revision`, `producer_workflow_ref` | `be00e5cc…` (craft-common-actions exact-analysis admission, #371 after #370 and #369, following #364) | The callers' pin |
 | `release_branch` | `nightly-signer` | The shared validator allows `release` or `nightly-signer`; the signer guard and the dispatcher name the same ref |
 | `manual_actors` / `automatic_signer_actors` | the five release managers / `[]` | release-managers team (id 19837241); equals the producer caller's `manual-actors` |
 | `max_age_seconds`, `max_artifact_bytes` | `86400`, `2147483648` | Go-live checklist |
 | `platforms` | three rows | Stable Learning Machines signing identities (Windows Authenticode subject, Linux OpenPGP fingerprint, macOS Developer ID team `DJ6XS33FX8`) |
 | `candidate_policy.required_workflows` | CI (`ci.yml`, workflow `380135819`), `gate / gate (ubuntu-24.04)` | Workflow list API and recent `main` push runs |
-| `candidate_policy.sonar` | `storytold` / `storytold_lightcraft`, app `12526` | `sonar-project.properties`; the SonarCloud check on `main` commits |
+| `candidate_policy.sonar` | `storytold` / `storytold_add_light`, app `12526` | `sonar-project.properties`; the SonarCloud check on `main` commits |
 | Sonar conditions | `new_security_rating` accepted (max 5); the other five required | Standard StoryTold SonarCloud quality gate |
 | Sonar `issue_types` / `debt` | `VULNERABILITY`; `[]` | `api/issues/search` on `main` |
 
@@ -88,7 +88,7 @@ those values in the same reviewed main change that `nightly-signer` is then adva
 ## Ownership and interface
 
 - `.github/workflows/nightly.yml`: default-main registration of the unsigned producer, named
-  `LightCraft unsigned nightly`, enabled for manual dispatch by `manual-actors`; no signing secrets
+  `ADD Light unsigned nightly`, enabled for manual dispatch by `manual-actors`; no signing secrets
   may be passed or inherited.
 - `.github/workflows/nightly-sign.yml`: top-level signer registration, enabled for manual dispatch
   on `nightly-signer`, which carries a reviewed main commit. It rejects wrong repository/event/actual branch,
@@ -105,6 +105,6 @@ those values in the same reviewed main change that `nightly-signer` is then adva
 ## Local regression checks
 
 `python3 packaging/nightly-release-tests.py` verifies the nightly workflow contracts, exact context
-guards, manual actor lists, signer serialization (`group: lightcraft-nightly-release`, `queue: max`,
+guards, manual actor lists, signer serialization (`group: add-light-nightly-release`, `queue: max`,
 `cancel-in-progress: false`), no-cache/no-secret boundaries, shared `craft-common-actions` pin
 consistency, and `.github/nightly-signing-policy.json` schema and field invariants.

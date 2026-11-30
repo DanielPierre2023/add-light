@@ -2,7 +2,7 @@
 
 use std::ops::Deref;
 
-use lightcraft_develop::{Calibration, DevelopSettings, Process};
+use add_light_develop::{Calibration, DevelopSettings, Process};
 
 pub use craft_develop::colorops::{
     CALIB_HUE, CALIB_SAT, POINT_WORDS, PointK, SHADOW_TINT, WheelK, band_hues, band_weights, calibrate, oklch_hue_of_srgb_hue,
@@ -55,7 +55,7 @@ mod tests {
     fn v13_global_wheel_tints_less_and_earlier_processes_keep_it() {
         let tint = |p: Process, global: bool| {
             let mut s = DevelopSettings { process: p.version(), ..Default::default() };
-            let w = lightcraft_develop::Wheel { hue: 35.0, sat: 16.0, lum: 10.0 };
+            let w = add_light_develop::Wheel { hue: 35.0, sat: 16.0, lum: 10.0 };
             if global {
                 s.grading.global = w
             } else {

@@ -579,10 +579,10 @@ mod tests {
     use super::*;
     use crate::Sam3;
 
-    /// The real checkpoint in `$LIGHTCRAFT_SAM3_DIR` (as the GPU tests), or `None` (the test skips) without it or when it
+    /// The real checkpoint in `$ADD_LIGHT_SAM3_DIR` (as the GPU tests), or `None` (the test skips) without it or when it
     /// doesn't load.
     fn model() -> Option<Sam3> {
-        let dir = std::env::var_os("LIGHTCRAFT_SAM3_DIR").filter(|v| !v.is_empty()).map(PathBuf::from)?;
+        let dir = std::env::var_os("ADD_LIGHT_SAM3_DIR").filter(|v| !v.is_empty()).map(PathBuf::from)?;
         if !crate::is_model_dir(&dir) {
             return None;
         }
@@ -602,7 +602,7 @@ mod tests {
     #[test]
     fn the_box_bias_matches_the_tensor_ops_on_random_boxes() {
         let Some(mut m) = model() else {
-            lightcraft_testkit::skip!(Model, "SAM 3 not installed (set LIGHTCRAFT_SAM3_DIR)");
+            add_light_testkit::skip!(Model, "SAM 3 not installed (set ADD_LIGHT_SAM3_DIR)");
             return;
         };
         let (det, _, _) = m.detector_parts().unwrap();
@@ -633,7 +633,7 @@ mod tests {
     #[test]
     fn prompt_features_are_kept_for_the_latest_prompts() {
         let Some(mut m) = model() else {
-            lightcraft_testkit::skip!(Model, "SAM 3 not installed (set LIGHTCRAFT_SAM3_DIR)");
+            add_light_testkit::skip!(Model, "SAM 3 not installed (set ADD_LIGHT_SAM3_DIR)");
             return;
         };
         let (det, tok, _) = m.detector_parts().unwrap();

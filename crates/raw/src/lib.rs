@@ -1,4 +1,4 @@
-//! RAW decoding for LightCraft.
+//! RAW decoding for ADD Light.
 //!
 //! - [`probe`] recognises raw containers; [`decode`] turns a file into a [`RawImage`] (sensor data + everything
 //!   needed to render it: CFA, black/white levels, active area, default crop, orientation, DNG colour tags,
@@ -50,6 +50,10 @@ pub use craft_raw::sparse;
 pub mod spectral;
 mod wb_estimate;
 
+pub use add_light_color::Mat3;
+pub use add_light_geom::Orientation;
+pub use add_light_meta::Metadata;
+pub use add_light_raster::Rgb32f;
 pub use craft_raw::{
     BlackLevel, Cfa, MAX_SAMPLES, PREVIEW_PREFIX, PreviewColorSpace, PreviewRange, RawData, RawError, RawFormat, Rect, Result, SemanticMask,
     bounded_preview, embedded_preview, embedded_preview_color_space, embedded_preview_covering, embedded_preview_dynamic_range_optimized,
@@ -59,13 +63,9 @@ pub use demosaic::{Method, demosaic};
 pub use dngwrite::{DngCompression, DngWriteOptions, write_dng, write_rendered_dng};
 pub use hotpixel::HOT_PIXEL_MAX_SHARE;
 pub use lens_metadata::LensMetadata;
-pub use lightcraft_color::Mat3;
-pub use lightcraft_geom::Orientation;
-pub use lightcraft_meta::Metadata;
-pub use lightcraft_raster::Rgb32f;
 pub use opcodes::{Opcode, OpcodeLists};
 
-use lightcraft_color::Xy;
+use add_light_color::Xy;
 use serde::{Deserialize, Serialize};
 
 /// Checked product of input-derived dimensions, in u64 so it cannot wrap
@@ -203,7 +203,7 @@ pub struct ColorData {
     /// The file's own camera-profile look (`ProfileHueSatMap*`, `ProfileLookTable*`,
     /// `ProfileToneCurve`), applied by [`color`]'s users at render time, and its
     /// `ProfileGainTableMap*`, kept (a DNG export writes it back) and rendered only when a photo's
-    /// "Camera local tone mapping" option asks for it (`lightcraft_pipeline::local_tone`).
+    /// "Camera local tone mapping" option asks for it (`add_light_pipeline::local_tone`).
     #[serde(default)]
     pub profile: profile::ProfileLook,
     /// The camera's white-balance presets at stated temperatures (Sony ARW, Canon CR2), which give a raw without colour
@@ -434,7 +434,7 @@ impl RawImage {
         if h == rgb.height {
             return rgb;
         }
-        lightcraft_raster::resample::resize(&rgb, rgb.width, h, lightcraft_raster::resample::Filter::Mitchell)
+        add_light_raster::resample::resize(&rgb, rgb.width, h, add_light_raster::resample::Filter::Mitchell)
     }
 
     /// The part of a `width × height` demosaiced picture (the active area) that [`Self::develop`] keeps: the default

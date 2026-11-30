@@ -1,4 +1,4 @@
-//! SAM 3's feature pyramids on the GPU: the necks of `lightcraft-segment` (`neck.rs`, the reference) for the click
+//! SAM 3's feature pyramids on the GPU: the necks of `add-light-segment` (`neck.rs`, the reference) for the click
 //! decoder (`tracker_neck`) and the text detector (`detector_model.vision_encoder.neck`), the three finest levels of
 //! each (288, 144 and 72 per side, 256 channels), from the backbone's `[1024, 72, 72]`.
 //!
@@ -20,7 +20,7 @@
 
 use std::sync::{Mutex, OnceLock, PoisonError};
 
-use lightcraft_segment::{NeckKind, WeightReader};
+use add_light_segment::{NeckKind, WeightReader};
 
 use super::{Dev, GRID, Graph, HIDDEN, Matmul, Precision, Recorded, TILE, TIMEOUT, buffer, matmul_source_with, pipeline, u32_of, upload};
 
@@ -386,7 +386,7 @@ impl Necks {
         if backbone.len() != HIDDEN * GRID * GRID {
             return Err(format!("{} backbone values, expected {HIDDEN} × {GRID} × {GRID}", backbone.len()));
         }
-        let Some(_work) = crate::exit::enter() else { return Err("LightCraft is closing".into()) };
+        let Some(_work) = crate::exit::enter() else { return Err("ADD Light is closing".into()) };
         let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
         let State { work, tracker, detector } = &mut *state;
         let work = match work {

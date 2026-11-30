@@ -5,13 +5,13 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use lightcraft_catalog::{ColorLabel, Flag, Op, Photo, PhotoId, Source};
-use lightcraft_engine::Session;
+use add_light_catalog::{ColorLabel, Flag, Op, Photo, PhotoId, Source};
+use add_light_engine::Session;
 use serde_json::json;
 
 use crate::headless::Headless;
 use crate::state::{GridBadges, ViewMode};
-use crate::{LightcraftApp, Services};
+use crate::{AddLightApp, Services};
 
 const T: Duration = Duration::from_secs(30);
 const SETTLE: Duration = Duration::from_secs(60);
@@ -27,15 +27,8 @@ fn library() -> Session {
     let mut s = Session::new();
     for i in 1..=6u64 {
         let name = format!("IMG_{i:03}.jpg");
-        let mut p = Photo::new(
-            PhotoId(i),
-            Source::File { path: format!("/lightcraft-badges-test/{name}") },
-            &name,
-            "JPEG",
-            6000,
-            4000,
-            "2026-01-01T00:00:00",
-        );
+        let mut p =
+            Photo::new(PhotoId(i), Source::File { path: format!("/add-light-badges-test/{name}") }, &name, "JPEG", 6000, 4000, "2026-01-01T00:00:00");
         match PhotoId(i) {
             RATED => p.rating = 4,
             PICKED => {
@@ -58,7 +51,7 @@ fn library() -> Session {
 
 /// The grid with `badges`, the plain photo selected and the pointer away from every tile.
 fn grid(badges: GridBadges) -> Headless {
-    let app = LightcraftApp::new(library(), Services { png: None, ..Default::default() });
+    let app = AddLightApp::new(library(), Services { png: None, ..Default::default() });
     let mut h = Headless::new(app, [1200.0, 800.0], 1.0);
     h.app.ui.view = ViewMode::PhotoGrid;
     h.app.ui.settings.grid_badges = badges;

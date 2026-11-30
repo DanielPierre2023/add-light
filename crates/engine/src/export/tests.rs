@@ -19,7 +19,7 @@ fn opaque_eight_bit_exports_are_rgb() {
         for compression in [TiffCompression::None, TiffCompression::Lzw, TiffCompression::Deflate, TiffCompression::PackBits] {
             let options = ExportOptions { format, tiff_compression: compression, ..Default::default() };
             let bytes = encode_with_metadata(&img, &options, Some(&metadata)).unwrap();
-            let decoded = lightcraft_codecs::decode(&bytes, Default::default()).unwrap();
+            let decoded = add_light_codecs::decode(&bytes, Default::default()).unwrap();
             assert!(!decoded.has_alpha, "{format:?}/{compression:?} must be RGB");
             assert_eq!((decoded.width, decoded.height, decoded.bit_depth), (96, 64, 8));
             assert_eq!(decoded.to_srgb8().data, img.data, "{format:?}/{compression:?} pixels");
@@ -41,7 +41,7 @@ fn eight_bit_exports_preserve_real_alpha() {
     img.data[0][3] = 128;
     for format in [ExportFormat::Png, ExportFormat::Tiff, ExportFormat::Webp] {
         let bytes = encode_image(&img, &ExportOptions { format, ..Default::default() }).unwrap();
-        let decoded = lightcraft_codecs::decode(&bytes, Default::default()).unwrap();
+        let decoded = add_light_codecs::decode(&bytes, Default::default()).unwrap();
         assert!(decoded.has_alpha, "{format:?} must retain real alpha");
         assert_eq!(decoded.to_srgb8().data, img.data, "{format:?} samples");
     }
@@ -77,14 +77,14 @@ fn hdr_jpeg_size_limit_respected() {
         width: img.width,
         height: img.height,
         space: OutputSpace::Srgb,
-        samples: DeepSamples::F32(img.data.iter().flat_map(|p| p[..3].iter().map(|v| lightcraft_color::transfer::decode_srgb8(*v) * 4.0)).collect()),
+        samples: DeepSamples::F32(img.data.iter().flat_map(|p| p[..3].iter().map(|v| add_light_color::transfer::decode_srgb8(*v) * 4.0)).collect()),
     };
     let opts = ExportOptions { hdr: true, quality: 100, limit_kb: Some(u32::MAX), ..Default::default() };
     let full = encode_gain_map_jpeg(&img, &hdr, &opts, None).unwrap();
     let kb = (full.len() / 2048) as u32;
     let limited = encode_gain_map_jpeg(&img, &hdr, &ExportOptions { limit_kb: Some(kb), ..opts.clone() }, None).unwrap();
     assert!(limited.len() <= kb as usize * 1024, "{} bytes exceeds {kb} KB", limited.len());
-    let decoded = lightcraft_codecs::gainmap::read_jpeg(&limited).unwrap();
+    let decoded = add_light_codecs::gainmap::read_jpeg(&limited).unwrap();
     assert!(decoded.meta.alternate_headroom > 1.0, "the gain map must survive size limiting");
     let impossible = encode_gain_map_jpeg(&img, &hdr, &ExportOptions { limit_kb: Some(1), ..opts }, None);
     assert!(impossible.is_err_and(|e| e.contains("cannot fit within 1 KB")));
@@ -96,9 +96,9 @@ fn graphic_watermark_honours_exif_orientation() {
     std::fs::create_dir_all(&dir).unwrap();
     let logo = Rgba8::from_fn(40, 20, |x, _| if x < 20 { [255, 0, 0, 255] } else { [0, 0, 255, 255] });
     for orientation in [2, 6] {
-        let meta = Metadata { orientation: Some(lightcraft_geom::Orientation::from_exif(orientation)), ..Default::default() };
-        let exif = lightcraft_meta::write_exif(&meta);
-        let bytes = lightcraft_codecs::encode_jpeg(
+        let meta = Metadata { orientation: Some(add_light_geom::Orientation::from_exif(orientation)), ..Default::default() };
+        let exif = add_light_meta::write_exif(&meta);
+        let bytes = add_light_codecs::encode_jpeg(
             &EncodeImage::rgba8(&logo),
             100,
             ChromaSubsampling::S444,
@@ -132,7 +132,7 @@ fn graphic_watermark_keeps_aspect_when_fitted_and_rotated() {
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("tall.png");
     let logo = Rgba8::from_fn(40, 160, |_, _| [255, 0, 0, 255]);
-    std::fs::write(&path, lightcraft_codecs::encode_png(&EncodeImage::rgba8(&logo), &EncodeMeta::default()).unwrap()).unwrap();
+    std::fs::write(&path, add_light_codecs::encode_png(&EncodeImage::rgba8(&logo), &EncodeMeta::default()).unwrap()).unwrap();
     for (rotation, expected) in [(0, (20, 80)), (90, (120, 30)), (180, (20, 80)), (270, (120, 30))] {
         let wm = Watermark {
             image: path.to_string_lossy().into(),
@@ -161,7 +161,7 @@ fn graphic_watermark_fit_preserves_anchor_insets() {
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("tall.png");
     let logo = Rgba8::from_fn(40, 160, |_, _| [255, 0, 0, 255]);
-    std::fs::write(&path, lightcraft_codecs::encode_png(&EncodeImage::rgba8(&logo), &EncodeMeta::default()).unwrap()).unwrap();
+    std::fs::write(&path, add_light_codecs::encode_png(&EncodeImage::rgba8(&logo), &EncodeMeta::default()).unwrap()).unwrap();
     use Anchor::*;
     for (anchor, rotation, expected) in [
         (BottomRight, 90, (0, 44, 111, 71)),
@@ -299,7 +299,7 @@ fn sharpen_deep_survives_non_finite_samples() {
 /// a keyword left out of export. They used to carry the `a|b` paths in `dc:subject`.
 #[test]
 fn exported_keywords_follow_their_options() {
-    use lightcraft_catalog::{Catalog, Op, Photo, PhotoId, Source, keywords::KeywordInfo};
+    use add_light_catalog::{Catalog, Op, Photo, PhotoId, Source, keywords::KeywordInfo};
     let mut c = Catalog::new();
     c.apply(Op::SetKeyword { path: "Places".into(), info: Some(KeywordInfo { include_on_export: false, ..KeywordInfo::default() }) }).unwrap();
     c.apply(Op::SetKeyword { path: "draft".into(), info: Some(KeywordInfo { include_on_export: false, ..KeywordInfo::default() }) }).unwrap();
@@ -309,17 +309,17 @@ fn exported_keywords_follow_their_options() {
     assert_eq!(m.keywords, ["Lisbon", "Italy", "travel"]);
     assert_eq!(m.hierarchical_keywords, ["Places|Lisbon", "travel|Italy"]);
     let jpg = encode_with_metadata(&test_image(), &ExportOptions::default(), Some(&m)).unwrap();
-    let back = lightcraft_meta::extract(&jpg);
+    let back = add_light_meta::extract(&jpg);
     assert_eq!((back.keywords, back.hierarchical_keywords), (m.keywords.clone(), m.hierarchical_keywords.clone()));
 }
 
 #[test]
 fn metadata_policies() {
-    use lightcraft_catalog::{Catalog, Photo, PhotoId, Source};
+    use add_light_catalog::{Catalog, Photo, PhotoId, Source};
     let mut p = Photo::new(PhotoId(1), Source::Demo { scene: 0 }, "a.jpg", "jpeg", 10, 10, "2026-09-30T00:00:00");
     p.meta.camera = "Synthetic X2".into();
     p.meta.copyright = "(c) Me".into();
-    p.meta.copyright_status = lightcraft_catalog::CopyrightStatus::Copyrighted;
+    p.meta.copyright_status = add_light_catalog::CopyrightStatus::Copyrighted;
     p.meta.usage_terms = "Editorial use only".into();
     p.meta.copyright_url = "https://example.com/rights".into();
     p.meta.shutter = "1/250".into();
@@ -341,7 +341,7 @@ fn metadata_policies() {
     assert!(export_metadata(&p, &Catalog::new(), &ExportOptions { metadata: MetadataPolicy::None, ..Default::default() }).is_none());
     // embedded and readable back from the JPEG
     let jpg = encode_with_metadata(&test_image(), &ExportOptions::default(), Some(&all)).unwrap();
-    let back = lightcraft_meta::extract(&jpg);
+    let back = add_light_meta::extract(&jpg);
     assert_eq!(back.model.as_deref(), Some("Synthetic X2"));
     assert_eq!(back.copyright.as_deref(), Some("(c) Me"));
     assert_eq!((back.copyright_marked, back.usage_terms.as_deref()), (Some(true), Some("Editorial use only")));
@@ -355,7 +355,7 @@ fn watermark_draws_in_the_anchored_corner_only() {
     for p in img.data.iter_mut() {
         *p = [0, 0, 0, 255];
     }
-    let o = ExportOptions::from_json(&serde_json::json!({"watermark": {"text": "LightCraft", "size": 0.08, "opacity": 1.0, "shadow": false}}));
+    let o = ExportOptions::from_json(&serde_json::json!({"watermark": {"text": "ADD Light", "size": 0.08, "opacity": 1.0, "shadow": false}}));
     let wm = o.watermark.clone().unwrap();
     draw_watermark(&mut img, &wm);
     let lit = |x0: usize, x1: usize, y0: usize, y1: usize| {
@@ -414,7 +414,7 @@ fn watermark_rotation_turns_the_text_in_its_corner() {
         let (y0, y1) = (on.iter().map(|p| p.1).min().unwrap(), on.iter().map(|p| p.1).max().unwrap());
         (x0, x1, y0, y1, img)
     };
-    let base = Watermark { text: "LightCraft".into(), size: 0.08, opacity: 1.0, shadow: false, inset_x: 0.0, inset_y: 0.0, ..Default::default() };
+    let base = Watermark { text: "ADD Light".into(), size: 0.08, opacity: 1.0, shadow: false, inset_x: 0.0, inset_y: 0.0, ..Default::default() };
     let (a0, a1, b0, b1, flat) = lit(&base);
     assert!(a1 - a0 > 2 * (b1 - b0), "unturned text is wide");
     for rotation in [90, 270] {
@@ -440,7 +440,7 @@ fn watermark_rotation_turns_the_text_in_its_corner() {
 /// clamped to 6 px in a 150 px export covers the same share of a 600 px preview.
 #[test]
 fn watermark_preview_scales_the_minimum_text_size() {
-    let wm = Watermark { text: "LightCraft".into(), size: 0.01, opacity: 1.0, shadow: false, ..Default::default() };
+    let wm = Watermark { text: "ADD Light".into(), size: 0.01, opacity: 1.0, shadow: false, ..Default::default() };
     let rows = |img: &Rgba8| (0..img.height).filter(|&y| (0..img.width).any(|x| img.get(x, y)[0] > 64)).count() as f32;
     let mut export = Rgba8::new(200, 150);
     draw_watermark(&mut export, &wm);
@@ -477,7 +477,7 @@ fn japanese_watermark_options_and_legacy_defaults() {
 #[test]
 fn watermarks_work_without_craft_fonts() {
     assert_eq!(watermark_fonts(&[]).len(), 1, "Inter only");
-    for wm in [vertical_japanese(), Watermark { text: "LightCraft 日本語".into(), ..Watermark::default() }] {
+    for wm in [vertical_japanese(), Watermark { text: "ADD Light 日本語".into(), ..Watermark::default() }] {
         let mut covered = 0usize;
         watermark_coverage(400, 300, &wm, &[], 1.0, |_, _, k, _| covered += usize::from(k > 0.0));
         assert!(covered > 0, "{:?} draws something", wm.text);
@@ -488,7 +488,7 @@ fn watermarks_work_without_craft_fonts() {
 fn biz_ud_vertical_watermarks_place_punctuation_at_the_top_right() {
     use ab_glyph::Font;
     let Some(entry) = crate::fonts::CRAFT_FONTS.iter().find(|f| f.family == "BIZ UDMincho") else {
-        lightcraft_testkit::skip!(Fonts, "built without BIZ UDMincho from craft-fonts");
+        add_light_testkit::skip!(Fonts, "built without BIZ UDMincho from craft-fonts");
         return;
     };
     let font = ab_glyph::FontRef::try_from_slice(entry.bytes).unwrap();
@@ -560,7 +560,7 @@ fn vertical_watermarks_keep_combining_marks_in_one_cell() {
             compare(composed, decomposed, crate::fonts::CRAFT_FONTS);
         }
     } else {
-        lightcraft_testkit::skip!(Fonts, "Japanese comparisons: built without BIZ UDMincho from craft-fonts");
+        add_light_testkit::skip!(Fonts, "Japanese comparisons: built without BIZ UDMincho from craft-fonts");
     }
 }
 
@@ -584,7 +584,7 @@ fn japanese_watermarks_support_vertical_columns() {
     use ab_glyph::Font;
     let fonts = watermark_fonts(crate::fonts::CRAFT_FONTS);
     if fonts.len() < 2 {
-        lightcraft_testkit::skip!(Fonts, "built without CRAFT_FONTS_DIR, so there is no Japanese watermark face");
+        add_light_testkit::skip!(Fonts, "built without CRAFT_FONTS_DIR, so there is no Japanese watermark face");
         return;
     }
     for c in "日本語の文字".chars() {
@@ -621,7 +621,7 @@ fn graphic_watermark_is_placed_scaled_and_blended() {
     let logo_path = dir.join("logo.png");
     // 40×20: left half opaque red, right half fully transparent
     let logo = Rgba8::from_fn(40, 20, |x, _| if x < 20 { [255, 0, 0, 255] } else { [0, 255, 0, 0] });
-    let png = lightcraft_codecs::encode_png(&EncodeImage::rgba8(&logo), &EncodeMeta::default()).unwrap();
+    let png = add_light_codecs::encode_png(&EncodeImage::rgba8(&logo), &EncodeMeta::default()).unwrap();
     std::fs::write(&logo_path, png).unwrap();
     let mut img = Rgba8::new(400, 300);
     img.data.iter_mut().for_each(|p| *p = [0, 0, 0, 255]);
@@ -677,8 +677,8 @@ fn naming_and_params() {
     assert_eq!(ExportOptions { format: ExportFormat::Dng, ..Default::default() }.file_name_for(&named("a.cr2"), 1), "a.dng");
 }
 
-fn named(file_name: &str) -> lightcraft_catalog::Photo {
-    use lightcraft_catalog::{Photo, PhotoId, Source};
+fn named(file_name: &str) -> add_light_catalog::Photo {
+    use add_light_catalog::{Photo, PhotoId, Source};
     Photo::new(PhotoId(1), Source::Demo { scene: 0 }, file_name, "", 1, 1, "2026-01-01T00:00:00")
 }
 
@@ -813,9 +813,9 @@ fn resize_size_survives_the_render() {
     let cropped = |r: Resize, w: u32, h: u32, x1: f64| {
         let mut p = named("IMG.ARW");
         (p.width, p.height) = (w, h);
-        std::sync::Arc::make_mut(&mut p.develop).crop.geometry.rect = lightcraft_geom::Rect::new(0.0, 0.0, x1, 1.0);
+        std::sync::Arc::make_mut(&mut p.develop).crop.geometry.rect = add_light_geom::Rect::new(0.0, 0.0, x1, 1.0);
         let (bw, bh) = output_size(&p, &ExportOptions { resize: Some(r), ..Default::default() });
-        lightcraft_pipeline::output_size(w as usize, h as usize, &p.develop, &lightcraft_pipeline::RenderRequest::fit(bw, bh))
+        add_light_pipeline::output_size(w as usize, h as usize, &p.develop, &add_light_pipeline::RenderRequest::fit(bw, bh))
     };
     let rendered = |r: Resize, w: u32, h: u32| cropped(r, w, h, 1.0);
     let mode = |mode: ResizeMode, value: f32, height: u32| Resize { mode, value, height, dont_enlarge: true };
@@ -878,18 +878,18 @@ fn resize_survives_photos_too_long_for_the_encoders() {
 
 /// A flat field of a saturated green inside Display P3 but outside sRGB, rendered into `space`.
 fn p3_green(space: OutputSpace) -> Rgba8 {
-    use lightcraft_color::{DISPLAY_P3, REC2020};
+    use add_light_color::{DISPLAY_P3, REC2020};
     let c = DISPLAY_P3.to_space(&REC2020).apply_f32([0.04, 0.45, 0.04]);
-    let src = lightcraft_raster::Rgb32f::filled(16, 16, c);
-    let req = lightcraft_pipeline::RenderRequest { space, ..lightcraft_pipeline::RenderRequest::fit(16, 16) };
-    lightcraft_pipeline::render(&src, &Default::default(), &Default::default(), &req).image
+    let src = add_light_raster::Rgb32f::filled(16, 16, c);
+    let req = add_light_pipeline::RenderRequest { space, ..add_light_pipeline::RenderRequest::fit(16, 16) };
+    add_light_pipeline::render(&src, &Default::default(), &Default::default(), &req).image
 }
 
 /// Decode `bytes` and return the centre pixel in linear sRGB primaries (unclamped), plus the
 /// recognised space of the embedded profile.
 fn decoded_in_srgb(bytes: &[u8]) -> ([f32; 3], Option<NamedSpace>) {
-    let d = lightcraft_codecs::decode(bytes, Default::default()).expect("decodes");
-    let m = d.space.to_space(&lightcraft_color::SRGB);
+    let d = add_light_codecs::decode(bytes, Default::default()).expect("decodes");
+    let m = d.space.to_space(&add_light_color::SRGB);
     (m.apply_f32(d.image.get(8, 8)), d.space.named)
 }
 
@@ -909,10 +909,10 @@ fn p3_colour_survives_a_p3_export_and_is_clipped_in_srgb() {
 #[test]
 fn every_space_embeds_its_own_profile_and_round_trips() {
     let grey = {
-        let src = lightcraft_raster::Rgb32f::filled(16, 16, [0.18; 3]);
-        let base = lightcraft_pipeline::RenderRequest::fit(16, 16);
+        let src = add_light_raster::Rgb32f::filled(16, 16, [0.18; 3]);
+        let base = add_light_pipeline::RenderRequest::fit(16, 16);
         move |space| {
-            lightcraft_pipeline::render(&src, &Default::default(), &Default::default(), &lightcraft_pipeline::RenderRequest { space, ..base }).image
+            add_light_pipeline::render(&src, &Default::default(), &Default::default(), &add_light_pipeline::RenderRequest { space, ..base }).image
         }
     };
     let reference =
@@ -952,14 +952,14 @@ fn srgb_watermark_colour_is_converted() {
 }
 
 /// A shallow horizontal grey ramp (few 8-bit levels), rendered at `depth`.
-fn ramp(depth: OutputDepth, space: OutputSpace) -> lightcraft_pipeline::Rendered {
-    let src = lightcraft_raster::Rgb32f::from_fn(1024, 4, |x, _| [0.10 + 0.03 * x as f32 / 1023.0; 3]);
-    let req = lightcraft_pipeline::RenderRequest { depth, space, ..lightcraft_pipeline::RenderRequest::fit(1024, 4) };
-    lightcraft_pipeline::render(&src, &Default::default(), &Default::default(), &req)
+fn ramp(depth: OutputDepth, space: OutputSpace) -> add_light_pipeline::Rendered {
+    let src = add_light_raster::Rgb32f::from_fn(1024, 4, |x, _| [0.10 + 0.03 * x as f32 / 1023.0; 3]);
+    let req = add_light_pipeline::RenderRequest { depth, space, ..add_light_pipeline::RenderRequest::fit(1024, 4) };
+    add_light_pipeline::render(&src, &Default::default(), &Default::default(), &req)
 }
 
-fn distinct_levels(bytes: &[u8]) -> (usize, lightcraft_codecs::Decoded) {
-    let d = lightcraft_codecs::decode(bytes, Default::default()).expect("decodes");
+fn distinct_levels(bytes: &[u8]) -> (usize, add_light_codecs::Decoded) {
+    let d = add_light_codecs::decode(bytes, Default::default()).expect("decodes");
     let mut v: Vec<u32> = (0..d.image.width).map(|x| d.image.get(x, 1)[1].to_bits()).collect();
     // sorted first: 8-bit output is dithered, so equal levels aren't all side by side
     v.sort_unstable();
@@ -970,7 +970,7 @@ fn distinct_levels(bytes: &[u8]) -> (usize, lightcraft_codecs::Decoded) {
 /// A 16-bit render of a photo-like scene: smooth colour gradients plus sensor-like noise of
 /// `noise` (linear, about 0.002 to 0.03 for clean to high-ISO raws), the case where the low
 /// byte of every 16-bit sample is mostly noise.
-fn noisy_render(noise: f32) -> lightcraft_pipeline::Rendered {
+fn noisy_render(noise: f32) -> add_light_pipeline::Rendered {
     let (w, h) = (512, 384);
     // a hash of the position and channel: the same noise every run
     let hash = |x: usize, y: usize, c: usize| {
@@ -979,13 +979,13 @@ fn noisy_render(noise: f32) -> lightcraft_pipeline::Rendered {
         z = (z ^ (z >> 33)).wrapping_mul(0xc4ce_b9fe_1a85_ec53);
         (z ^ (z >> 33)) as f32 / u64::MAX as f32 - 0.5
     };
-    let src = lightcraft_raster::Rgb32f::from_fn(w, h, |x, y| {
+    let src = add_light_raster::Rgb32f::from_fn(w, h, |x, y| {
         let (u, v) = (x as f32 / w as f32, y as f32 / h as f32);
         let base = [0.05 + 0.4 * u, 0.1 + 0.3 * v, 0.2 + 0.2 * (u * v)];
         [0, 1, 2].map(|c| (base[c] + noise * hash(x, y, c)).max(0.0))
     });
-    let req = lightcraft_pipeline::RenderRequest { depth: OutputDepth::U16, ..lightcraft_pipeline::RenderRequest::fit(w, h) };
-    lightcraft_pipeline::render(&src, &Default::default(), &Default::default(), &req)
+    let req = add_light_pipeline::RenderRequest { depth: OutputDepth::U16, ..add_light_pipeline::RenderRequest::fit(w, h) };
+    add_light_pipeline::render(&src, &Default::default(), &Default::default(), &req)
 }
 
 /// Issue #2882: a 16-bit TIFF with ZIP (the default) is never larger than the same render
@@ -1096,7 +1096,7 @@ fn jxl_every_space_round_trips() {
         let png = ExportOptions { format: ExportFormat::Png, color_space: space, ..Default::default() };
         let img = p3_green(space);
         let bytes = encode_image(&img, &o).unwrap();
-        assert_eq!(lightcraft_codecs::sniff(&bytes), Some(lightcraft_codecs::Format::Jxl));
+        assert_eq!(add_light_codecs::sniff(&bytes), Some(add_light_codecs::Format::Jxl));
         let (got, _) = decoded_in_srgb(&bytes);
         let (want, _) = decoded_in_srgb(&encode_image(&img, &png).unwrap());
         for c in 0..3 {
@@ -1414,7 +1414,7 @@ fn watermark_params_are_validated() {
 #[allow(clippy::type_complexity)]
 fn lanes_batch(
     s: &mut crate::Session,
-    ids: &[lightcraft_catalog::PhotoId],
+    ids: &[add_light_catalog::PhotoId],
     o: &ExportOptions,
     lanes: usize,
     stop_on_error: bool,
@@ -1446,15 +1446,15 @@ fn shape(files: &[serde_json::Value]) -> Vec<serde_json::Value> {
 /// entry (`gpuFallback`, the render's own reason) and says nothing on the others.
 #[test]
 fn a_batch_reports_a_gpu_fallback_on_the_file_it_hit() {
-    if !lightcraft_gpu::available() {
-        lightcraft_testkit::skip!(Gpu, "no GPU adapter ({})", lightcraft_gpu::unavailable_reason().unwrap_or_default());
+    if !add_light_gpu::available() {
+        add_light_testkit::skip!(Gpu, "no GPU adapter ({})", add_light_gpu::unavailable_reason().unwrap_or_default());
         return;
     }
     let mut s = crate::Session::with_demo();
     let ids: Vec<_> = s.visible().iter().copied().take(2).collect();
     let o = ExportOptions::from_json(&json!({"format": "png", "width": 64}));
     // one lane: both photos render on this thread, and the fault hits the first render here
-    lightcraft_gpu::inject_fault(lightcraft_gpu::Fault::Limit(1 << 10));
+    add_light_gpu::inject_fault(add_light_gpu::Fault::Limit(1 << 10));
     let (files, _, _) = lanes_batch(&mut s, &ids, &o, 1, true, usize::MAX);
     let files = files.unwrap();
     assert_eq!(files.len(), 2, "{files:?}");
@@ -1462,7 +1462,7 @@ fn a_batch_reports_a_gpu_fallback_on_the_file_it_hit() {
     assert_eq!(why.len(), 1, "exactly one file fell back: {files:?}");
     assert!(why[0].contains("limit"), "{files:?}");
     assert!(files[1].get("gpuFallback").is_none(), "the second render was fine: {files:?}");
-    assert!(lightcraft_gpu::available(), "a limit is no device failure");
+    assert!(add_light_gpu::available(), "a limit is no device failure");
 }
 
 // Issue #496: photos rendered side by side give the same files, names, order and progress as
@@ -1474,14 +1474,14 @@ fn rendered_dng_matches_the_rendered_tiff() {
     let dng = export_photo(&mut s, id, &ExportOptions::from_json(&json!({"format": "rendereddng", "width": 64})), 1).unwrap();
     assert!(dng.file_name.ends_with(".dng"), "{}", dng.file_name);
     let png = export_photo(&mut s, id, &ExportOptions::from_json(&json!({"format": "png", "width": 64})), 1).unwrap();
-    let raw = lightcraft_raw::decode(&dng.bytes).unwrap();
+    let raw = add_light_raw::decode(&dng.bytes).unwrap();
     assert_eq!((raw.width, raw.height, raw.cpp), (dng.width, dng.height, 3));
     assert!(raw.color.profile.tone_curve.is_some(), "identity tone curve keeps converters from adding one");
-    let back = raw.develop(lightcraft_raw::Method::Bilinear).unwrap();
-    let reference = lightcraft_codecs::decode_thumbnail(&png.bytes, 4096).unwrap().image;
+    let back = raw.develop(add_light_raw::Method::Bilinear).unwrap();
+    let reference = add_light_codecs::decode_thumbnail(&png.bytes, 4096).unwrap().image;
     assert_eq!((reference.width, reference.height), (back.width, back.height));
     // mean brightness: the PNG holds 8-bit sRGB, the DNG linear sRGB
-    let mean_dng: f32 = back.data.iter().map(|p| lightcraft_color::transfer::linear_to_srgb(p[1].min(1.0))).sum::<f32>() / back.data.len() as f32;
+    let mean_dng: f32 = back.data.iter().map(|p| add_light_color::transfer::linear_to_srgb(p[1].min(1.0))).sum::<f32>() / back.data.len() as f32;
     let mean_tif: f32 = reference.data.iter().map(|p| p[1] as f32 / 255.0).sum::<f32>() / reference.data.len() as f32;
     assert!((mean_dng - mean_tif).abs() < 0.02, "{mean_dng} vs {mean_tif}");
 }
@@ -1539,7 +1539,7 @@ fn a_panic_in_progress_does_not_hang_the_lanes() {
 // stop_on_error the batch ends there and nothing after it is written
 #[test]
 fn side_by_side_batches_report_failures_in_order() {
-    use lightcraft_catalog::{Op, Photo, PhotoId, Source};
+    use add_light_catalog::{Op, Photo, PhotoId, Source};
     let mut s = crate::Session::with_demo();
     let mut ids: Vec<_> = s.visible().iter().copied().take(3).collect();
     let gone = Photo::new(PhotoId(9_496), Source::File { path: "no/such/dir/gone.jpg".into() }, "gone.jpg", "JPEG", 600, 400, "2026-10-09T00:00:00");
@@ -1578,14 +1578,14 @@ fn export_weights_follow_the_source_and_output_sizes() {
 /// A raw's linear Rec.2020 near black as decoding leaves it since it stopped clamping channels at zero: a flat dark
 /// patch with sensor noise through a saturating camera matrix (a NIKON D780 profile's), so many channels are
 /// negative, and a few strongly out-of-gamut pixels. `clamped` is the same frame as decoding left it before.
-fn dark_frame_with_negative_channels(clamped: bool) -> lightcraft_raster::Rgb32f {
+fn dark_frame_with_negative_channels(clamped: bool) -> add_light_raster::Rgb32f {
     let m = [[3.48f32, -2.41, -0.06], [-0.41, 1.57, -0.16], [0.32, -1.86, 2.58]];
     // ±0.004 of noise per channel, a hash of the position
     let noise = |x: usize, y: usize, c: usize| {
         let h = ((x * 7919 + y * 104_729 + c * 1_299_709) as u32).wrapping_mul(2_654_435_761);
         (h >> 8) as f32 / (1u32 << 24) as f32 * 0.008 - 0.004
     };
-    lightcraft_raster::Rgb32f::from_fn(192, 128, |x, y| {
+    add_light_raster::Rgb32f::from_fn(192, 128, |x, y| {
         let rgb = if (x * 3 + y) % 97 == 0 {
             [-0.05, 0.01, -0.02]
         } else {
@@ -1598,14 +1598,14 @@ fn dark_frame_with_negative_channels(clamped: bool) -> lightcraft_raster::Rgb32f
 
 /// Exports `src` pushed +4 EV at half its size, rendered as an export renders it (the options' depth and colour
 /// space, a separate HDR render for a gain map JPEG) and written by the export's own encoders.
-fn export_dark_frame(src: &lightcraft_raster::Rgb32f, o: &ExportOptions) -> Vec<u8> {
-    let info = lightcraft_pipeline::SourceInfo { raw: true, ..Default::default() };
-    let mut s = lightcraft_develop::DevelopSettings::default();
+fn export_dark_frame(src: &add_light_raster::Rgb32f, o: &ExportOptions) -> Vec<u8> {
+    let info = add_light_pipeline::SourceInfo { raw: true, ..Default::default() };
+    let mut s = add_light_develop::DevelopSettings::default();
     s.light.exposure = 4.0;
     s.hdr.enabled = o.hdr;
     let render = |depth| {
-        let req = lightcraft_pipeline::RenderRequest { depth, space: o.effective_space(), ..lightcraft_pipeline::RenderRequest::fit(96, 96) };
-        lightcraft_pipeline::render(src, &info, &s, &req)
+        let req = add_light_pipeline::RenderRequest { depth, space: o.effective_space(), ..add_light_pipeline::RenderRequest::fit(96, 96) };
+        add_light_pipeline::render(src, &info, &s, &req)
     };
     let r = render(o.effective_depth());
     if o.hdr_output() && o.format == ExportFormat::Jpeg {
@@ -1617,14 +1617,14 @@ fn export_dark_frame(src: &lightcraft_raster::Rgb32f, o: &ExportOptions) -> Vec<
 }
 
 /// Mean 8-bit sRGB of a decoded export.
-fn mean_srgb8(d: &lightcraft_codecs::Decoded) -> [f64; 3] {
+fn mean_srgb8(d: &add_light_codecs::Decoded) -> [f64; 3] {
     let img = d.to_srgb8();
     let n = img.data.len().max(1) as f64;
     std::array::from_fn(|c| img.data.iter().map(|p| f64::from(p[c])).sum::<f64>() / n)
 }
 
 /// Negative channels from decoding reach the export encoders: a dark frame pushed +4 EV exports in every rendered
-/// format, depth and HDR mode as a file that decodes to the right size with finite samples (AVIF, which LightCraft
+/// format, depth and HDR mode as a file that decodes to the right size with finite samples (AVIF, which ADD Light
 /// can't decode, and the linear DNG are checked for their structure), and comes out less tinted than the same frame
 /// with its channels clamped at decoding. (At full size the white-balance clamp before noise reduction still zeroes
 /// them, #2598; the half-size export averages them first.)
@@ -1660,15 +1660,15 @@ fn dark_frame_with_negative_channels_exports_in_every_format() {
         match format {
             ExportFormat::Avif => assert_eq!(bytes.get(4..8), Some(&b"ftyp"[..]), "{what}"),
             ExportFormat::RenderedDng => {
-                let dng = lightcraft_raw::decode(&bytes).unwrap_or_else(|e| panic!("{what}: {e}"));
+                let dng = add_light_raw::decode(&bytes).unwrap_or_else(|e| panic!("{what}: {e}"));
                 assert_eq!((dng.width, dng.height), (96, 64), "{what}");
             }
             _ => {
-                let d = lightcraft_codecs::decode(&bytes, Default::default()).unwrap_or_else(|e| panic!("{what}: {e}"));
+                let d = add_light_codecs::decode(&bytes, Default::default()).unwrap_or_else(|e| panic!("{what}: {e}"));
                 assert_eq!((d.width, d.height), (96, 64), "{what}");
                 assert!(d.image.data.iter().flatten().all(|v| v.is_finite()), "{what}: non-finite samples");
                 if format == ExportFormat::Jpeg && hdr {
-                    let gm = lightcraft_codecs::gainmap::read_jpeg(&bytes).unwrap_or_else(|| panic!("{what}: no gain map"));
+                    let gm = add_light_codecs::gainmap::read_jpeg(&bytes).unwrap_or_else(|| panic!("{what}: no gain map"));
                     assert!(gm.meta.alternate_headroom.is_finite(), "{what}: gain map headroom");
                 }
             }
@@ -1676,7 +1676,7 @@ fn dark_frame_with_negative_channels_exports_in_every_format() {
     }
     let jpeg = ExportOptions::default();
     let tint = |src| {
-        let m = mean_srgb8(&lightcraft_codecs::decode(&export_dark_frame(src, &jpeg), Default::default()).unwrap());
+        let m = mean_srgb8(&add_light_codecs::decode(&export_dark_frame(src, &jpeg), Default::default()).unwrap());
         m.iter().copied().fold(f64::MIN, f64::max) - m.iter().copied().fold(f64::MAX, f64::min)
     };
     let (kept, clamped) = (tint(&src), tint(&dark_frame_with_negative_channels(true)));

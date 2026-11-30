@@ -5,8 +5,8 @@
 //! `UniqueCameraModel`, `ProfileName`, the colour/forward matrices and calibration illuminants, the
 //! hue/saturation map, look table and tone curve. Nothing here ships a profile.
 
+use add_light_color::Xy;
 use craft_tiff::{ByteOrder, Ifd, ParseOptions, Tiff, tags as t};
-use lightcraft_color::Xy;
 
 use crate::gaintable::GainTableMap;
 use crate::profile::{HsvTable, ProfileLook, ToneCurve};
@@ -127,7 +127,7 @@ pub fn write_dcp(p: &DcpProfile) -> Result<Vec<u8>, DcpError> {
     let mut ifd = IfdBuilder::new();
     ifd.set(t::UNIQUE_CAMERA_MODEL, Value::Ascii(p.camera_model.clone()));
     ifd.set(t::PROFILE_NAME, Value::Ascii(p.name.clone()));
-    let mat = |m: &lightcraft_color::Mat3| Value::SRational(m.0.iter().flatten().map(|v| srational(*v)).collect());
+    let mat = |m: &add_light_color::Mat3| Value::SRational(m.0.iter().flatten().map(|v| srational(*v)).collect());
     for i in 0..2 {
         if let Some(m) = &c.color_matrix[i] {
             ifd.set([t::CALIBRATION_ILLUMINANT_1, t::CALIBRATION_ILLUMINANT_2][i], Value::Short(vec![c.illuminant[i]]));

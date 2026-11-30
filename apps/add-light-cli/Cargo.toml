@@ -1,0 +1,42 @@
+[package]
+name = "add-light-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "ADD Light command-line tool: headless render, command listing and the MCP server"
+
+[[bin]]
+name = "add-light-cli"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+add-light-engine = { workspace = true }
+add-light-denoise = { workspace = true }
+add-light-sysmem = { workspace = true }
+add-light-mcp = { workspace = true }
+add-light-ui-egui = { workspace = true }
+add-light-codecs = { workspace = true }
+add-light-raster = { workspace = true }
+add-light-merge = { workspace = true }
+serde_json = { workspace = true }
+dhat = { workspace = true, optional = true }
+
+[dev-dependencies]
+add-light-testkit = { workspace = true }
+
+[features]
+default = ["denoise"]
+denoise = ["add-light-engine/denoise"]
+rawnind-model = ["denoise", "add-light-engine/rawnind-model"]
+# Heap profiling: `cargo run --release -p add-light-cli --features dhat-heap -- snapshot …` counts
+# every allocation (live/peak bytes in `library.memory` / `ui.inspect`) and writes dhat-heap.json
+# (open it in DHAT's viewer: allocation sites by bytes at the peak). Slows allocation-heavy work.
+dhat-heap = ["dep:dhat"]
+
+# Open HEIC/HEIF photos (the optional craft-heif crate). Not default so distributors choose
+# it (HEVC patents); build with `--features heif` to include it.
+heif = ["add-light-codecs/heif"]

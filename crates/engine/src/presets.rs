@@ -4,14 +4,14 @@
 
 use std::path::Path;
 
-use lightcraft_catalog::PhotoId;
-use lightcraft_develop::{DevelopSettings, Preset};
+use add_light_catalog::PhotoId;
+use add_light_develop::{DevelopSettings, Preset};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::Session;
 
-/// File extension of LightCraft preset files.
+/// File extension of ADD Light preset files.
 pub const LCPRESET_EXT: &str = "lcpreset";
 /// The `format` tag of a `.lcpreset` file.
 pub const LCPRESET_FORMAT: &str = "lightcraft.preset";
@@ -173,7 +173,7 @@ pub fn expand_preset_paths(paths: &[String]) -> Vec<String> {
 
 impl Session {
     /// The settings after applying `preset` to photo `id` at `amount`. The settings the preset
-    /// names are computed on the photo's import state ([`lightcraft_catalog::Photo::import_defaults`])
+    /// names are computed on the photo's import state ([`add_light_catalog::Photo::import_defaults`])
     /// when a default preset recorded one (`import_look`); a photo without one (its settings came
     /// from an XMP sidecar or a catalog import, which record none) composes them on its current
     /// settings instead, since the camera defaults are not its import state. Either way, the
@@ -650,7 +650,7 @@ pub fn apply_preset_to_photo(
     current: &DevelopSettings,
     original: Option<&DevelopSettings>,
     amount: f64,
-    info: &lightcraft_pipeline::SourceInfo,
+    info: &add_light_pipeline::SourceInfo,
 ) -> DevelopSettings {
     if amount.is_nan() || (amount <= 0.0 && original.is_none()) {
         return current.clone();
@@ -661,7 +661,7 @@ pub fn apply_preset_to_photo(
     let prepared_original = original.map(|o| crate::cmd::prepare_photo_for_wb_partial(o, &preset.settings, info).unwrap_or_else(|| o.clone()));
     let mut next = preset.apply_on(base, prepared_original.as_ref().unwrap_or(base), amount);
     if on_kelvin_scale {
-        lightcraft_pipeline::local::normalize_wb(&mut next, info);
+        add_light_pipeline::local::normalize_wb(&mut next, info);
     }
     next
 }
@@ -672,7 +672,7 @@ mod tests {
 
     #[test]
     fn builtin_presets_parse_and_apply() {
-        let base = lightcraft_develop::DevelopSettings::default();
+        let base = add_light_develop::DevelopSettings::default();
         let mut ids = std::collections::HashSet::new();
         for pr in builtin() {
             assert!(ids.insert(pr.id.clone()));
@@ -808,10 +808,10 @@ mod tests {
         let mut s = Session::with_demo();
         s.execute("preset.apply", &json!({"id": "lc.bw-high-contrast"})).unwrap();
         let dv = s.develop_of(s.active().unwrap()).unwrap();
-        assert_eq!(dv.treatment, lightcraft_develop::Treatment::Bw);
+        assert_eq!(dv.treatment, add_light_develop::Treatment::Bw);
         s.execute("preset.apply", &json!({"id": "lc.warm-glow"})).unwrap();
         let dv = s.develop_of(s.active().unwrap()).unwrap();
-        assert_eq!(dv.treatment, lightcraft_develop::Treatment::Color, "the color preset restores the treatment");
+        assert_eq!(dv.treatment, add_light_develop::Treatment::Color, "the color preset restores the treatment");
         assert_eq!(dv.light.contrast, 8.0, "the color preset's values, not the B&W preset's");
         assert_eq!(dv.light.whites, 20.0, "a setting the color preset doesn't name keeps the B&W preset's value");
     }
@@ -895,8 +895,8 @@ mod tests {
         look.light.blacks = -10.0;
         p.import_look = Some(std::sync::Arc::new(look.clone()));
         p.develop = std::sync::Arc::new(look);
-        s.catalog.apply(lightcraft_catalog::Op::RemovePhoto { id: p.id }).unwrap();
-        s.catalog.apply(lightcraft_catalog::Op::AddPhoto { photo: Box::new(p) }).unwrap();
+        s.catalog.apply(add_light_catalog::Op::RemovePhoto { id: p.id }).unwrap();
+        s.catalog.apply(add_light_catalog::Op::AddPhoto { photo: Box::new(p) }).unwrap();
         s.execute("develop.set", &json!({"control": "light.exposure", "value": 2.0})).unwrap();
         s.execute("develop.set", &json!({"control": "light.blacks", "value": -30.0})).unwrap();
         s.execute("preset.apply", &json!({"id": "lc.bright-airy", "amount": 50})).unwrap();
@@ -919,11 +919,11 @@ mod tests {
         let look = p.camera_defaults();
         p.import_look = Some(std::sync::Arc::new(look.clone()));
         p.develop = std::sync::Arc::new(look);
-        s.catalog.apply(lightcraft_catalog::Op::RemovePhoto { id: p.id }).unwrap();
-        s.catalog.apply(lightcraft_catalog::Op::AddPhoto { photo: Box::new(p) }).unwrap();
+        s.catalog.apply(add_light_catalog::Op::RemovePhoto { id: p.id }).unwrap();
+        s.catalog.apply(add_light_catalog::Op::AddPhoto { photo: Box::new(p) }).unwrap();
         s.execute("crop.aspect", &json!({"aspect": [3, 2]})).unwrap();
         assert!(s.develop_of(id).unwrap().crop.aspect.is_some(), "the aspect is locked for this test");
-        let added = s.add_presets(vec![lightcraft_develop::Preset {
+        let added = s.add_presets(vec![add_light_develop::Preset {
             id: "user.free-aspect".into(),
             name: "Free aspect".into(),
             group: "Test".into(),

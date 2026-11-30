@@ -1,0 +1,241 @@
+name: Build ADD Light
+
+# Builds the Windows installer (MSI) and portable zip, and runs the test suite on Linux.
+# ADD Light is ADD Individual Solutions Ltd's fork of storytold/lightcraft; these replace upstream's
+# workflows (which call storytold/craft-common-actions and use signing secrets).
+# The installer is unsigned: Windows SmartScreen warns on first launch ("More info" -> "Run anyway").
+#
+# Release: on main (push or manual run), once both jobs pass, publishes a GitHub Release tagged
+# v<[workspace.package] version> with the MSI, the portable zip and SHA256SUMS.txt, if that tag
+# doesn't exist yet. Bump the version in Cargo.toml to ship a new release; ADD Launcher and the
+# in-app updater read these releases and verify every download against SHA256SUMS.txt.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  # Runs on main queue instead of cancelling each other, so a release is never cut off half-way.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_TOOLCHAIN: "1.97"
+  # Fallback fonts for CJK, Arabic, Thai, Hebrew, Devanagari… (Apache-2.0/OFL), pinned like upstream.
+  CRAFT_FONTS_REPO: DanielPierre2023/craft-fonts
+  CRAFT_FONTS_REF: b076417b5880bd4154bd22f00695b1d28c6bea83
+
+jobs:
+  windows:
+    name: Windows x64 installer
+    runs-on: windows-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch craft-fonts
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.CRAFT_FONTS_REPO }}
+          ref: ${{ env.CRAFT_FONTS_REF }}
+          path: craft-fonts
+
+      - name: Install Rust ${{ env.RUST_TOOLCHAIN }}
+        shell: pwsh
+        run: |
+          rustup toolchain install $env:RUST_TOOLCHAIN --profile minimal --target x86_64-pc-windows-msvc
+          rustup default $env:RUST_TOOLCHAIN
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: windows-${{ env.RUST_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: windows-${{ env.RUST_TOOLCHAIN }}-
+
+      - name: Install WiX v5
+        shell: pwsh
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          wix extension add -g WixToolset.UI.wixext/5.0.2 WixToolset.Util.wixext/5.0.2
+
+      - name: Build and package
+        shell: pwsh
+        env:
+          DIST: ${{ github.workspace }}\dist\release
+          CRAFT_FONTS_DIR: ${{ github.workspace }}\craft-fonts
+          CRAFT_FONTS_REQUIRED: "1"
+        run: ./packaging/windows/package.ps1 -Arch x64
+
+      - name: Smoke-test the CLI
+        shell: pwsh
+        run: |
+          $cli = Get-ChildItem -Recurse -Filter add-light-cli.exe target | Where-Object { $_.FullName -match 'release' } | Select-Object -First 1
+          & $cli.FullName --version
+          if ($LASTEXITCODE -ne 0) { throw "add-light-cli --version failed" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: add-light-windows-x64
+          path: dist/release/*
+          if-no-files-found: error
+          retention-days: 30
+
+  linux-tests:
+    name: Tests (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    env:
+      CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
+      CRAFT_FONTS_REQUIRED: "1"
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch craft-fonts
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.CRAFT_FONTS_REPO }}
+          ref: ${{ env.CRAFT_FONTS_REF }}
+          path: craft-fonts
+
+      - name: System libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev \
+            libxcursor-dev libxrandr-dev libxi-dev libfontconfig1-dev libfreetype-dev \
+            mesa-vulkan-drivers libgl1-mesa-dev libdbus-1-dev libvulkan1
+
+      - name: Install Rust ${{ env.RUST_TOOLCHAIN }}
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
+          rustup default "$RUST_TOOLCHAIN"
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: linux-${{ env.RUST_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: linux-${{ env.RUST_TOOLCHAIN }}-
+
+      # Plain cargo test, as upstream's `cargo xtask ci` runs it: the demo scene cache is per
+      # process, so a process per test (nextest) is slower here. Tests that need a GPU skip
+      # themselves (add_light_testkit::skip!) when only a software adapter is present.
+      - name: Test
+        run: cargo test --locked --no-fail-fast --workspace
+
+      - name: Layering and asset attribution
+        run: |
+          cargo run --locked -q -p xtask -- layers
+          cargo run --locked -q -p xtask -- assets
+
+  release:
+    name: Publish release
+    needs: [windows, linux-tests]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    # One release run at a time, never cancelled half-way (the build jobs above may be).
+    concurrency:
+      group: release-${{ github.repository }}
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      APP_ID: add-light
+      APP_NAME: ADD Light
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read the version and look for its tag
+        id: version
+        run: |
+          version=$(awk '/^\[workspace\.package\]/{p=1;next} /^\[/{p=0} p && /^[[:space:]]*version[[:space:]]*=/{gsub(/.*=[[:space:]]*"|".*/,""); print; exit}' Cargo.toml)
+          if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "::error::could not read a semver [workspace.package] version from Cargo.toml (got '$version')"
+            exit 1
+          fi
+          tag="v$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --silent 2>/dev/null; then
+            echo "Tag $tag already exists: nothing to release. Bump [workspace.package] version to publish a new one."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Tag $tag not found: publishing $APP_NAME $version."
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Download the Windows build
+        if: steps.version.outputs.publish == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: add-light-windows-x64
+          path: release
+
+      - name: Check the files and write SHA256SUMS.txt
+        if: steps.version.outputs.publish == 'true'
+        working-directory: release
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          msi="$APP_ID-$VERSION-windows-x64.msi"
+          zip="$APP_ID-$VERSION-windows-x64-portable.zip"
+          for f in "$msi" "$zip"; do
+            if [ ! -s "$f" ]; then
+              echo "::error::$f is missing or empty; the build produced:"
+              ls -la
+              exit 1
+            fi
+          done
+          # Publish exactly these two files, named as ADD Launcher and the updater expect.
+          find . -maxdepth 1 -type f ! -name "$msi" ! -name "$zip" -delete
+          sha256sum "$msi" "$zip" > SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Publish the GitHub Release
+        if: steps.version.outputs.publish == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          # A draft left by an earlier run that failed half-way has no tag yet: replace it.
+          gh api "repos/$GITHUB_REPOSITORY/releases" --paginate \
+            --jq ".[] | select(.draft and .tag_name == \"$TAG\") | .id" |
+            while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"; done
+
+          prerelease=()
+          case "$VERSION" in *-*) prerelease=(--prerelease) ;; esac
+
+          {
+            echo "$APP_NAME $VERSION for Windows x64."
+            echo
+            echo "- \`$APP_ID-$VERSION-windows-x64.msi\`: installer"
+            echo "- \`$APP_ID-$VERSION-windows-x64-portable.zip\`: portable, no installation (keeps its settings beside the exe)"
+            echo "- \`SHA256SUMS.txt\`: SHA-256 checksums of both files"
+            echo
+            echo "The files are not code-signed yet, so Windows SmartScreen warns on first launch: choose **More info**, then **Run anyway**. ADD Launcher and the in-app updater check every download against SHA256SUMS.txt."
+            echo
+            echo "Built from $GITHUB_SHA by run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID."
+          } > notes.md
+
+          # Upload everything to a draft first, then publish: the tag and the public release only
+          # appear once every file is attached, so nobody sees a release with files missing.
+          gh release create "$TAG" release/* \
+            --draft "${prerelease[@]}" \
+            --target "$GITHUB_SHA" \
+            --title "$APP_NAME $VERSION" \
+            --notes-file notes.md
+          gh release edit "$TAG" --draft=false
+          gh release view "$TAG" --json url,assets --jq '.url, (.assets[] | "  \(.name)  \(.size) bytes")'
