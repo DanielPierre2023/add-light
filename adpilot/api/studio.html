@@ -1,0 +1,949 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AdPilot</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F6F7F9; --panel:#FFFFFF; --ink:#101423; --muted:#6B7280; --line:#E8EAEF;
+    --side:#0E1118; --side-ink:#C7CBD6; --side-muted:#7A8194;
+    --accent:#0E7490; --accent-soft:#E2F0F3; --ok:#10B981; --ok-soft:#E7F7F0; --bad:#EF4444;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--ink);height:100vh;display:flex;overflow:hidden}
+  a{color:inherit;text-decoration:none}
+  svg.ic{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.9;flex:none}
+  /* SIDEBAR */
+  .side{width:244px;background:var(--side);color:var(--side-ink);flex:none;display:flex;flex-direction:column;padding:20px 14px}
+  .brandmark{display:flex;align-items:center;gap:10px;padding:6px 10px 18px}
+  .brandmark .logo{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#0E7490,#C2905A);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700}
+  .brandmark .nm{font-weight:700;color:#fff;font-size:16px}
+  .nav{display:flex;flex-direction:column;gap:2px;margin-top:6px}
+  .nav a{display:flex;align-items:center;gap:11px;padding:9px 11px;border-radius:9px;color:var(--side-ink);font-size:14px;font-weight:500;cursor:pointer}
+  .nav a.on{background:rgba(99,102,241,.18);color:#fff}
+  .nav a:not(.on):hover{background:rgba(255,255,255,.05)}
+  .spacer{flex:1}
+  .switcher{border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:10px 11px;display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.03);cursor:pointer;position:relative}
+  .switcher .dot{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,#0E7490,#C2905A);flex:none}
+  .switcher .t{flex:1;min-width:0}
+  .switcher .t .b{font-size:13px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .switcher .t .s{font-size:11px;color:var(--side-muted)}
+  .menu{position:absolute;bottom:52px;left:0;right:0;background:#161A23;border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:6px;display:none;max-height:300px;overflow:auto;z-index:20}
+  .menu.open{display:block}
+  .menu div{padding:8px 10px;border-radius:7px;font-size:13px;color:var(--side-ink);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .menu div:hover{background:rgba(255,255,255,.06)}
+  .menu .add{color:#A5B4FC;border-top:1px solid rgba(255,255,255,.08);margin-top:4px}
+  .me{display:flex;align-items:center;gap:10px;padding:12px 11px 2px}
+  .me .av{width:26px;height:26px;border-radius:50%;background:#374151;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
+  .me .nm{font-size:13px;font-weight:500}
+  /* MAIN */
+  .main{flex:1;display:flex;flex-direction:column;min-width:0}
+  .top{height:60px;background:var(--panel);border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 26px;gap:12px;flex:none}
+  .crumb{font-size:14px;color:var(--muted)} .crumb b{color:var(--ink);font-weight:600}
+  .top .sp{flex:1}
+  .btn{border:0;border-radius:9px;padding:9px 15px;font-weight:600;font-size:13.5px;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+  .btn.pri{background:var(--accent);color:#fff}
+  .btn.pri:disabled{opacity:.55;cursor:default}
+  .btn.ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}
+  .content{flex:1;overflow:auto;padding:24px 26px 48px}
+  .hide{display:none!important}
+  /* brand strip */
+  .bstrip{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+  .bstrip .mono{width:44px;height:44px;border-radius:11px;background:#0E1118;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:16px}
+  .bstrip h1{font-size:21px;font-weight:700;letter-spacing:-.02em}
+  .bstrip .tag{font-size:13px;color:var(--muted)}
+  .bstrip .pal{display:flex;gap:5px;margin-left:4px}
+  .bstrip .pal span{width:16px;height:16px;border-radius:5px;border:1px solid var(--line)}
+  /* tabs */
+  .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:20px;flex-wrap:wrap}
+  .tabs a{padding:9px 13px;font-size:13.5px;font-weight:500;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;cursor:pointer}
+  .tabs a.on{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+  /* controls */
+  .controls{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:flex;align-items:center;gap:22px;margin-bottom:22px;box-shadow:0 1px 2px rgba(16,20,35,.04);flex-wrap:wrap}
+  .fld{display:flex;flex-direction:column;gap:6px}
+  .fld .k{font-size:11px;letter-spacing:.01em;color:var(--muted);font-weight:600}
+  select.pick,.pick{border:1px solid var(--line);border-radius:9px;padding:8px 12px;font-size:13.5px;font-weight:500;background:#fff;font-family:inherit;color:var(--ink)}
+  .chips{display:flex;gap:7px;flex-wrap:wrap}
+  .chip{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:500;color:var(--muted);background:#fff;cursor:pointer;user-select:none}
+  .chip.on{background:var(--accent-soft);border-color:#A9CDD4;color:var(--accent)}
+  .controls .sp{flex:1}
+  .cost{font-size:12.5px;color:var(--muted);text-align:right}
+  .cost b{color:var(--ink)}
+  /* results */
+  .rhead{display:flex;align-items:baseline;gap:10px;margin-bottom:14px}
+  .rhead h2{font-size:15px;font-weight:600}
+  .rhead .s{font-size:13px;color:var(--muted)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 1px 2px rgba(16,20,35,.04)}
+  .card .imgwrap{position:relative;background:#111;min-height:260px;display:flex;align-items:center;justify-content:center}
+  .card img{width:100%;display:block}
+  .card .angle{position:absolute;top:10px;left:10px;background:rgba(17,20,35,.82);color:#fff;font-size:11px;font-weight:600;padding:4px 9px;border-radius:999px}
+  .card .body{padding:13px 14px 14px}
+  .card .plat{font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.01em;margin-bottom:6px}
+  .card .hl{font-size:14px;font-weight:600;line-height:1.3;margin-bottom:4px}
+  .card .pt{font-size:12.5px;color:var(--muted);line-height:1.45;margin-bottom:10px}
+  .card .meta{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px}
+  .pillx{font-size:11px;font-weight:500;padding:3px 8px;border-radius:999px;background:#F2F3F6;color:var(--muted)}
+  .pillx.ai{background:var(--ok-soft);color:#047857}
+  .pillx.bad{background:#FEECEC;color:#B91C1C}
+  .pillx.warn{background:#FEF3E2;color:#B45309;cursor:help}
+  .pillx.ok2{background:#EEF2FF;color:#4F46E5}
+  .card .plat .role{color:var(--muted);font-weight:500;text-transform:none;letter-spacing:0}
+  .card .tags{font-size:11.5px;color:var(--accent);font-weight:500;margin:-4px 0 10px;line-height:1.5;word-break:break-word}
+  .card .linkline{font-size:11.5px;color:var(--muted);margin:-2px 0 10px;word-break:break-all}
+  .bizrow{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
+  .bizrow .bl{flex:none;width:118px;font-size:12px;color:var(--muted);font-weight:600}
+  .bizrow .bv{flex:1;min-width:0;font-size:13px;color:var(--ink);word-break:break-word}
+  .bizrow .cpy{flex:none;border:1px solid var(--line);background:#fff;border-radius:7px;padding:3px 9px;font-size:11.5px;font-weight:600;color:var(--muted);cursor:pointer;font-family:inherit}
+  .acts{display:flex;gap:8px}
+  .acts .a{flex:1;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:12.5px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px;background:#fff;cursor:pointer}
+  .acts .a.pub{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .skeleton{height:320px;border-radius:14px;background:linear-gradient(100deg,#eef0f3 30%,#f7f8fa 50%,#eef0f3 70%);background-size:200% 100%;animation:sh 1.3s infinite}
+  @keyframes sh{to{background-position:-200% 0}}
+  .empty{color:var(--muted);font-size:14px;padding:40px 0;text-align:center}
+  /* dashboard */
+  .dash-head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:22px;gap:16px;flex-wrap:wrap}
+  .dash-h1{font-size:22px;font-weight:700;letter-spacing:-.02em}
+  .dash-sub{font-size:13.5px;color:var(--muted);margin-top:3px}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:26px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:0 1px 2px rgba(16,20,35,.04)}
+  .stat-k{font-size:11px;letter-spacing:.01em;color:var(--muted);font-weight:600;margin-bottom:8px}
+  .stat-v{font-size:26px;font-weight:700;letter-spacing:-.02em}
+  .stat-v .stat-of{font-size:15px;font-weight:500;color:var(--muted)}
+  .stat-s{font-size:12px;color:var(--muted);margin-top:6px}
+  .bar{height:6px;border-radius:999px;background:#EDEFF3;overflow:hidden;margin:9px 0 2px}
+  .bar span{display:block;height:100%;border-radius:999px}
+  .recent{display:flex;flex-direction:column;gap:8px}
+  .rc{display:flex;align-items:center;justify-content:space-between;gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:13px 16px;cursor:pointer}
+  .rc:hover{border-color:#A9CDD4;background:#FCFCFF}
+  .rc-t{font-size:14px;font-weight:600}
+  .rc-s{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .rc-meta{text-align:right;flex:none}
+  .rc-cost{font-size:13.5px;font-weight:600}
+  .rc-when{font-size:12px;color:var(--muted);margin-top:2px}
+  /* settings */
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px;max-width:720px;margin-bottom:18px}
+  .panel h2{font-size:16px;margin-bottom:4px}
+  .panel p.sub{font-size:13px;color:var(--muted);margin-bottom:14px}
+  label.k{display:block;font-size:12px;color:var(--muted);font-weight:600;margin:12px 0 5px}
+  input.inp{width:100%;border:1px solid var(--line);border-radius:9px;padding:9px 12px;font-size:13.5px;font-family:inherit}
+  .kstat{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;margin-left:8px}
+  .kstat.set{background:var(--ok-soft);color:#047857} .kstat.no{background:#F2F3F6;color:var(--muted)}
+  #keyTest{margin-top:12px;font-size:13px}
+  #keyTest .row{margin:3px 0;color:var(--muted)}
+  /* modal */
+  .modal{position:fixed;inset:0;background:rgba(16,20,35,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+  .modal.open{display:flex}
+  .sheet{background:#fff;border-radius:16px;width:560px;max-width:100%;max-height:90vh;overflow:auto;padding:24px}
+  .sheet h2{font-size:18px;margin-bottom:4px}
+  .sheet p.sub{font-size:13px;color:var(--muted);margin-bottom:16px}
+  .urlrow{display:flex;gap:10px}
+  .urlrow input{flex:1}
+  .steps{margin-top:12px;font-size:13px;color:var(--muted);display:none}
+  .steps.on{display:block}
+  .modacts{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+  /* toast */
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#101423;color:#fff;padding:11px 18px;border-radius:10px;font-size:13.5px;opacity:0;transition:.2s;pointer-events:none;z-index:60}
+  .toast.show{opacity:1}
+  /* auth */
+  .authwrap{position:fixed;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center;z-index:100;padding:20px}
+  .authwrap.on{display:flex}
+  .authcard{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:30px 30px 26px;width:380px;max-width:100%;box-shadow:0 10px 40px rgba(16,20,35,.12)}
+  .authcard .logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#0E7490,#C2905A);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;margin-bottom:16px}
+  .authcard h2{font-size:19px;margin-bottom:4px}
+  .authcard p.sub{font-size:13px;color:var(--muted);margin-bottom:8px}
+  .authcard .err{color:#B91C1C;font-size:12.5px;margin-top:10px;min-height:16px}
+  .authcard .btn.pri{width:100%;justify-content:center;margin-top:16px;padding:11px}
+  .authcard .alt{font-size:13px;color:var(--muted);margin-top:14px;text-align:center}
+  .authcard .alt a{color:var(--accent);cursor:pointer;font-weight:500}
+  /* role gating (server also enforces these) */
+  body[data-role="viewer"] .editor-up{display:none!important}
+  body:not([data-role="owner"]) .owner-only{display:none!important}
+  .me .role{font-size:11px;color:var(--side-muted);text-transform:capitalize}
+  /* accessibility floor: a visible keyboard focus ring on every interactive control */
+  a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
+  .chip:focus-visible,.nav a:focus-visible,.switcher:focus-visible,[tabindex]:focus-visible{
+    outline:2px solid var(--accent);outline-offset:2px}
+  /* respect reduced-motion: no shimmer, no transitions for people who ask for it */
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;
+      transition-duration:.001ms!important;scroll-behavior:auto!important}
+  }
+</style>
+</head>
+<body>
+  <aside class="side">
+    <div class="brandmark"><div class="logo">A</div><div class="nm">AdPilot</div></div>
+    <nav class="nav">
+      <a data-view="dashboard" class="on"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span data-i18n="nav.dashboard">Dashboard</span></a>
+      <a data-view="studio"><svg class="ic" viewBox="0 0 24 24"><path d="M5 3l14 9-14 9z"/></svg><span data-i18n="nav.studio">Studio</span></a>
+      <a data-view="settings"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg><span data-i18n="nav.settings">Settings</span></a>
+    </nav>
+    <div class="spacer"></div>
+    <div class="menu" id="brandMenu"></div>
+    <div class="switcher" onclick="toggleMenu()"><div class="dot"></div><div class="t"><div class="b" id="swName">Loading…</div><div class="s" id="swSub">brands</div></div><div style="color:var(--side-muted)">▾</div></div>
+    <div class="langrow"><svg class="ic" viewBox="0 0 24 24" style="stroke:var(--side-muted)"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg><select id="uiLang" onchange="setLocale(this.value)" title="Language"></select></div>
+    <div class="me" id="meRow">
+      <div class="av" id="meAv">?</div>
+      <div style="flex:1;min-width:0"><div class="nm" id="meName" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">—</div><div class="role" id="meRole"></div></div>
+      <svg class="ic" title="Sign out" style="cursor:pointer;stroke:var(--side-muted)" onclick="logout()" viewBox="0 0 24 24"><path d="M16 17l5-5-5-5M21 12H9M12 19H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h7"/></svg>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="top">
+      <div class="crumb" id="crumb">Studio</div>
+      <div class="sp"></div>
+      <button class="btn ghost editor-up" onclick="openAdd()">+ Add brand</button>
+      <button class="btn pri editor-up" id="topGen" onclick="doGenerate()"><svg class="ic" viewBox="0 0 24 24" style="stroke:#fff"><path d="M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z"/></svg>Generate</button>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div class="content" id="view-dashboard">
+      <div class="dash-head">
+        <div><div class="dash-h1" id="dashHi">Welcome back</div><div class="dash-sub">Your AI advertising studio — brands, spend and recent campaigns at a glance</div></div>
+        <button class="btn pri editor-up" onclick="switchView('studio')"><svg class="ic" viewBox="0 0 24 24" style="stroke:#fff"><path d="M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z"/></svg>New campaign</button>
+      </div>
+      <div class="stats" id="dashStats"></div>
+      <div class="rhead"><h2>Recent campaigns</h2><div class="s">Click one to open its brand in the Studio</div></div>
+      <div id="dashRecent" class="recent">Loading…</div>
+    </div>
+
+    <!-- STUDIO -->
+    <div class="content hide" id="view-studio">
+      <div class="bstrip">
+        <div class="mono" id="bMono" style="border:1px solid #C2905A;color:#C2905A">CL</div>
+        <div><h1 id="bName">—</h1><div class="tag" id="bTag"></div></div>
+        <div class="pal" id="bPal"></div>
+      </div>
+      <div class="tabs" id="catTabs"></div>
+      <div class="maprow" id="mapRow">
+        <span class="mapstatus" id="mapStatus"></span>
+        <div class="sp"></div>
+        <button class="btn ghost editor-up mapbtn" onclick="mapSite()" id="mapBtn">Map site</button>
+        <button class="btn ghost editor-up mapbtn" onclick="openMap()" id="reviewBtn" style="display:none">Review map</button>
+        <button class="btn ghost editor-up mapbtn" onclick="openVideo()" id="videoBtn" data-i18n="map.video">🎬 Video spot</button>
+        <button class="btn ghost editor-up mapbtn" onclick="redetectLangs()" id="langBtn" title="Re-read the site for every language it offers" data-i18n="map.languages">Languages</button>
+      </div>
+      <div class="controls">
+        <div class="fld"><div class="k" data-i18n="ctrl.objective">Objective</div>
+          <select class="pick" id="g_obj"><option>subscriptions</option><option>traffic</option><option>leads</option><option>sales</option><option>awareness</option><option>engagement</option></select>
+        </div>
+        <div class="fld"><div class="k" data-i18n="ctrl.platforms">Platforms</div><div class="chips" id="g_plats"></div></div>
+        <div class="fld"><div class="k" data-i18n="ctrl.variants">Variants (angles)</div>
+          <select class="pick" id="g_n"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select>
+        </div>
+        <div class="fld"><div class="k" data-i18n="ctrl.language">Language</div>
+          <select class="pick" id="g_lang"></select>
+        </div>
+        <div class="sp"></div>
+        <div class="cost" id="g_cost"></div>
+        <button class="btn pri editor-up" id="genBtn" onclick="doGenerate()"><svg class="ic" viewBox="0 0 24 24" style="stroke:#fff"><path d="M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z"/></svg>Generate</button>
+      </div>
+      <div class="rhead"><h2 id="rTitle">Your creatives</h2><div class="s" id="rSub">Pick platforms and hit Generate.</div></div>
+      <div class="grid" id="results"></div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="content hide" id="view-settings">
+      <div class="panel owner-only">
+        <h2 data-i18n="set.apiKeys">API keys</h2>
+        <p class="sub">Direct provider keys, stored in your Convex database, used only on the server. Add any of these for more options — the tool uses them with automatic failover.</p>
+        <div id="keyRows"><span style="color:var(--muted)">Loading…</span></div>
+        <div style="margin-top:16px;display:flex;gap:10px;align-items:center">
+          <button class="btn pri" onclick="saveSettings()" data-i18n="btn.saveKeys">Save keys</button>
+          <button class="btn ghost" onclick="testKeys()" data-i18n="btn.testKeys">Test my keys</button>
+        </div>
+        <div id="keyTest"></div>
+      </div>
+      <div class="panel owner-only">
+        <h2 data-i18n="set.team">Team</h2>
+        <p class="sub">Who can use this AdPilot. Owners manage everything; editors generate and manage brands; viewers are read-only. New sign-ups start as viewers — promote them here.</p>
+        <div id="teamList" style="font-size:13px;color:var(--muted)">Loading…</div>
+      </div>
+      <div class="panel">
+        <h2 data-i18n="set.plan">Plan &amp; credits</h2>
+        <p class="sub">Your plan includes a monthly pool of credits — 1 credit = 1 ad image, a 15s video = 50 credits. You can top up and keep generating; nothing is capped.</p>
+        <div id="acctUsage" style="font-size:13px;color:var(--muted)">Loading…</div>
+        <div class="owner-only" style="display:flex;gap:10px;align-items:center;margin-top:12px">
+          <input class="inp" id="topupInput" type="number" min="0" step="100" style="max-width:160px" placeholder="1000 credits">
+          <button class="btn pri" onclick="topup()" data-i18n="btn.addCredits">Add credits</button>
+          <span id="topupHint" style="font-size:12px;color:var(--muted)"></span>
+        </div>
+      </div>
+      <div class="panel owner-only">
+        <h2 data-i18n="set.engines">Generation engines</h2>
+        <p class="sub">GPT Image 2 and Kling are the house defaults. Switch any engine and paste your own API key to run it on your account — otherwise the house engine is used.</p>
+        <div class="engrow"><label class="k" style="min-width:64px">Image</label>
+          <select class="inp" id="imgEngine" onchange="saveProvider('image')" style="max-width:260px">
+            <option value="openai">GPT Image 2 (default)</option>
+            <option value="google">Google · Nano Banana</option>
+            <option value="flux">FLUX.2</option>
+          </select></div>
+        <div class="engrow"><label class="k" style="min-width:64px">Video</label>
+          <select class="inp" id="vidEngine" onchange="saveProvider('video')" style="max-width:260px">
+            <option value="kling">Kling (default)</option>
+            <option value="seedance">Seedance</option>
+            <option value="veo">Google Veo 3.1</option>
+            <option value="runway">Runway</option>
+          </select></div>
+        <div id="byoKeys" style="margin-top:10px"></div>
+      </div>
+      <div class="panel">
+        <h2 data-i18n="set.cost">Generation cost (estimates)</h2>
+        <p class="sub">Per-image, by engine. Images-first keeps spend low; video is quoted per 15s clip.</p>
+        <div id="costTable" style="font-size:13px;color:var(--muted)">Loading…</div>
+      </div>
+      <div class="panel">
+        <h2 data-i18n="set.biz">Business details for platform apps</h2>
+        <p class="sub">What Meta, TikTok and LinkedIn ask for to register &amp; verify your brand's app — company name, address, contact, VAT, and policy URLs. AdPilot reads them straight off the brand's website.</p>
+        <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px">
+          <button class="btn pri editor-up" onclick="pullBusiness()" id="bizBtn">Pull from website</button>
+          <span id="bizBrand" style="font-size:13px;color:var(--muted)"></span>
+        </div>
+        <div id="bizOut" style="font-size:13px;color:var(--muted)">Select a brand in Studio, then pull its details.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD BRAND MODAL -->
+  <div class="modal" id="addModal">
+    <div class="sheet">
+      <h2>Add a brand</h2>
+      <p class="sub">Paste a website. AdPilot reads it like your marketing team — colours, logo, positioning, products — and fills everything in.</p>
+      <div class="urlrow">
+        <input class="inp" id="a_url" placeholder="https://your-company.com" onkeydown="if(event.key==='Enter')analyze()">
+        <button class="btn pri" id="aBtn" onclick="analyze()">Analyze &amp; build</button>
+      </div>
+      <div class="steps" id="aSteps"></div>
+      <div id="aForm" class="hide" style="margin-top:14px">
+        <label class="k">Name</label><input class="inp" id="a_name">
+        <label class="k">Tagline</label><input class="inp" id="a_tag">
+        <label class="k">Products / categories (one per line)</label>
+        <textarea class="inp" id="a_products" style="min-height:70px"></textarea>
+      </div>
+      <div class="modacts">
+        <button class="btn ghost" onclick="closeAdd()">Cancel</button>
+        <button class="btn pri hide" id="aSave" onclick="saveBrand()">Save brand</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BRAND MAP REVIEW MODAL -->
+  <div class="modal" id="mapModal">
+    <div class="sheet wide">
+      <h2>Brand map</h2>
+      <p class="sub">Every advertisable section, wired with its own destination, objective and CTA. Fix anything the crawler got wrong — this is the one-time review. After you save, each target is one click in the Studio.</p>
+      <div id="mapRows" style="max-height:48vh;overflow:auto;margin:6px 0 4px"></div>
+      <div class="addlink">
+        <input class="inp" id="addLinkUrl" placeholder="Paste any URL to add as a target…" onkeydown="if(event.key==='Enter')addLink()">
+        <button class="btn ghost" id="addLinkBtn" onclick="addLink()">Add link</button>
+      </div>
+      <div class="modacts">
+        <button class="btn ghost" onclick="closeMap()">Close</button>
+        <button class="btn pri" onclick="saveMap()">Save map</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIDEO SPOT MODAL -->
+  <div class="modal" id="videoModal">
+    <div class="sheet wide">
+      <h2>Video spot</h2>
+      <p class="sub">A high-end spot built from the brand, its voice and the chosen section — plus anything you tell it. AdPilot writes the brief, storyboard and the master generation prompt, in the reader's language, with the CTA end-card wired to the right destination.</p>
+      <div class="vgrid">
+        <div><label class="k">Target</label><select class="inp" id="vidTarget"></select></div>
+        <div><label class="k">Platform</label><select class="inp" id="vidPlat"><option value="meta">Instagram / Facebook</option><option value="tiktok">TikTok</option><option value="linkedin">LinkedIn</option><option value="google">Google / YouTube</option></select></div>
+        <div><label class="k">Length (s)</label><select class="inp" id="vidDur"><option>10</option><option selected>15</option><option>20</option><option>30</option></select></div>
+      </div>
+      <label class="k">Your brief (optional) — the offer, a must-say line, the mood…</label>
+      <textarea class="inp" id="vidBrief" style="min-height:64px" placeholder="e.g. Promote the weekend edition — cinematic, must say &quot;free every morning&quot;"></textarea>
+      <div class="modacts">
+        <button class="btn ghost" onclick="closeVideo()">Close</button>
+        <button class="btn pri" id="vidRun" onclick="runVideo()">Direct the spot</button>
+      </div>
+      <div id="vidOut" class="vidout"></div>
+    </div>
+  </div>
+
+  <style>
+    .maprow{display:flex;gap:8px;align-items:center;margin:0 0 12px;flex-wrap:wrap}
+    .mapstatus{font-size:12px;color:var(--muted)}
+    .mapbtn{padding:6px 12px !important;font-size:12px !important}
+    .sheet.wide{max-width:660px;width:94vw;max-height:88vh;overflow:auto}
+    .mcard{border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:12px 14px;margin-bottom:10px;background:rgba(255,255,255,.02)}
+    .mcard .mrow{display:flex;gap:10px;align-items:center;justify-content:space-between}
+    .mcard .mrow2{display:flex;gap:10px}.mcard .mrow2>div{flex:1}
+    .mcard .mi{margin:4px 0 2px}
+    .mcard .acts{margin-top:6px}.mcard .acts .a{cursor:pointer;color:#B91C1C;font-size:12px;font-weight:600}
+    .langrow{display:flex;align-items:center;gap:8px;padding:6px 10px 2px}
+    .langrow select{flex:1;background:transparent;color:var(--side-muted);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:5px 8px;font-size:12px;cursor:pointer}
+    .langrow select option{color:#101423}
+    .engrow{display:flex;gap:10px;align-items:center;margin:8px 0}
+    .byrow{display:flex;gap:8px;align-items:center;margin:6px 0}
+    .byrow .bl{flex:1;font-size:13px;color:var(--muted)}
+    .addlink{display:flex;gap:8px;margin:8px 0}
+    .vgrid{display:flex;gap:10px;margin-bottom:8px}.vgrid>div{flex:1}
+    .vidout{margin-top:12px;font-size:13px}
+    .vidout h3{font-size:13px;margin:12px 0 6px;color:var(--muted);letter-spacing:.02em}
+    .beat{border-left:2px solid var(--accent,#C2905A);padding:4px 0 4px 10px;margin:6px 0;color:var(--muted)}
+    .pillx.bad{background:#B91C1C;color:#fff}
+  </style>
+
+  <!-- AUTH -->
+  <div class="authwrap" id="authWrap">
+    <div class="authcard">
+      <div class="logo">A</div>
+      <h2 id="authTitle">Sign in to AdPilot</h2>
+      <p class="sub" id="authSub">Welcome back.</p>
+      <div id="authNameRow"><label class="k">Name</label><input class="inp" id="auth_name" placeholder="Your name" autocomplete="name"></div>
+      <div id="authSetupRow" style="display:none"><label class="k">Setup token</label><input class="inp" id="auth_setup" placeholder="only if your deployment set one"></div>
+      <label class="k">Email</label><input class="inp" id="auth_email" type="email" placeholder="you@company.com" autocomplete="email" onkeydown="if(event.key==='Enter')submitAuth()">
+      <label class="k">Password</label><input class="inp" id="auth_pw" type="password" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')submitAuth()">
+      <div class="err" id="authErr"></div>
+      <button class="btn pri" id="authBtn" onclick="submitAuth()">Sign in</button>
+      <div class="alt" id="authAlt"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+// value = backend Platform enum; label = what the user sees. "meta" = Instagram + Facebook.
+const PLATFORMS=[{v:'meta',l:'Instagram / Facebook'},{v:'tiktok',l:'TikTok'},{v:'linkedin',l:'LinkedIn'},{v:'google',l:'Google'},{v:'x',l:'X'}];
+const DEFPLATS=["meta"];
+const LANGS={en:'English',ro:'Română',el:'Ελληνικά',de:'Deutsch',fr:'Français',es:'Español',it:'Italiano',ar:'العربية',pl:'Polski',ru:'Русский',pt:'Português',nl:'Nederlands',tr:'Türkçe'};
+let brands=[], current=null, category="Brand", selPlats=new Set(DEFPLATS), extracted=null;
+let currentUser=null, authMode='login', _authCfg={open_signup:true};
+const COST_PER_IMG=0.07;
+
+// ---- i18n: platform UI in EN / RO / EL / FR / DE ---------------------------
+const UI_LANGS=[['en','English'],['ro','Română'],['el','Ελληνικά'],['fr','Français'],['de','Deutsch']];
+const I18N={
+  en:{'nav.dashboard':'Dashboard','nav.studio':'Studio','nav.settings':'Settings','top.addBrand':'+ Add brand','top.generate':'Generate','top.newCampaign':'New campaign','dash.welcome':'Welcome back','dash.subtitle':'Your AI advertising studio — brands, spend and recent campaigns at a glance','dash.recent':'Recent campaigns','dash.recentSub':'Click one to open its brand in the Studio','ctrl.objective':'Objective','ctrl.platforms':'Platforms','ctrl.variants':'Variants (angles)','ctrl.language':'Language','results.title':'Your creatives','results.sub':'Pick platforms and hit Generate.','map.video':'🎬 Video spot','map.languages':'Languages','set.apiKeys':'API keys','set.team':'Team','set.plan':'Plan & credits','set.engines':'Generation engines','set.cost':'Generation cost (estimates)','set.biz':'Business details for platform apps','btn.saveKeys':'Save keys','btn.testKeys':'Test my keys','btn.addCredits':'Add credits','btn.pullWebsite':'Pull from website','auth.email':'Email','auth.password':'Password','auth.name':'Name','common.save':'Save','common.cancel':'Cancel','common.close':'Close','lang.label':'Language'},
+  ro:{'nav.dashboard':'Panou','nav.studio':'Studio','nav.settings':'Setări','top.addBrand':'+ Adaugă brand','top.generate':'Generează','top.newCampaign':'Campanie nouă','dash.welcome':'Bine ai revenit','dash.subtitle':'Studioul tău AI de publicitate — branduri, costuri și campanii recente dintr-o privire','dash.recent':'Campanii recente','dash.recentSub':'Dă clic pentru a deschide brandul în Studio','ctrl.objective':'Obiectiv','ctrl.platforms':'Platforme','ctrl.variants':'Variante (unghiuri)','ctrl.language':'Limbă','results.title':'Creațiile tale','results.sub':'Alege platforme și apasă Generează.','map.video':'🎬 Spot video','map.languages':'Limbi','set.apiKeys':'Chei API','set.team':'Echipă','set.plan':'Plan și credite','set.engines':'Motoare de generare','set.cost':'Cost de generare (estimări)','set.biz':'Detalii de firmă pentru aplicațiile platformelor','btn.saveKeys':'Salvează cheile','btn.testKeys':'Testează cheile','btn.addCredits':'Adaugă credite','btn.pullWebsite':'Preia de pe site','auth.email':'Email','auth.password':'Parolă','auth.name':'Nume','common.save':'Salvează','common.cancel':'Anulează','common.close':'Închide','lang.label':'Limbă'},
+  el:{'nav.dashboard':'Πίνακας','nav.studio':'Στούντιο','nav.settings':'Ρυθμίσεις','top.addBrand':'+ Προσθήκη μάρκας','top.generate':'Δημιουργία','top.newCampaign':'Νέα καμπάνια','dash.welcome':'Καλώς ήρθες','dash.subtitle':'Το AI στούντιο διαφήμισής σου — μάρκες, δαπάνες και πρόσφατες καμπάνιες με μια ματιά','dash.recent':'Πρόσφατες καμπάνιες','dash.recentSub':'Κάνε κλικ για να ανοίξεις τη μάρκα στο Στούντιο','ctrl.objective':'Στόχος','ctrl.platforms':'Πλατφόρμες','ctrl.variants':'Παραλλαγές (οπτικές)','ctrl.language':'Γλώσσα','results.title':'Τα δημιουργικά σου','results.sub':'Διάλεξε πλατφόρμες και πάτα Δημιουργία.','map.video':'🎬 Βίντεο σποτ','map.languages':'Γλώσσες','set.apiKeys':'Κλειδιά API','set.team':'Ομάδα','set.plan':'Πλάνο & πιστώσεις','set.engines':'Μηχανές δημιουργίας','set.cost':'Κόστος δημιουργίας (εκτιμήσεις)','set.biz':'Στοιχεία επιχείρησης για τις εφαρμογές πλατφορμών','btn.saveKeys':'Αποθήκευση κλειδιών','btn.testKeys':'Έλεγχος κλειδιών','btn.addCredits':'Προσθήκη πιστώσεων','btn.pullWebsite':'Άντληση από ιστότοπο','auth.email':'Email','auth.password':'Κωδικός','auth.name':'Όνομα','common.save':'Αποθήκευση','common.cancel':'Ακύρωση','common.close':'Κλείσιμο','lang.label':'Γλώσσα'},
+  fr:{'nav.dashboard':'Tableau de bord','nav.studio':'Studio','nav.settings':'Paramètres','top.addBrand':'+ Ajouter une marque','top.generate':'Générer','top.newCampaign':'Nouvelle campagne','dash.welcome':'Bon retour','dash.subtitle':'Votre studio publicitaire IA — marques, dépenses et campagnes récentes en un coup d’œil','dash.recent':'Campagnes récentes','dash.recentSub':'Cliquez pour ouvrir sa marque dans le Studio','ctrl.objective':'Objectif','ctrl.platforms':'Plateformes','ctrl.variants':'Variantes (angles)','ctrl.language':'Langue','results.title':'Vos créations','results.sub':'Choisissez des plateformes et cliquez sur Générer.','map.video':'🎬 Spot vidéo','map.languages':'Langues','set.apiKeys':'Clés API','set.team':'Équipe','set.plan':'Forfait et crédits','set.engines':'Moteurs de génération','set.cost':'Coût de génération (estimations)','set.biz':'Informations entreprise pour les apps des plateformes','btn.saveKeys':'Enregistrer les clés','btn.testKeys':'Tester mes clés','btn.addCredits':'Ajouter des crédits','btn.pullWebsite':'Extraire du site','auth.email':'E-mail','auth.password':'Mot de passe','auth.name':'Nom','common.save':'Enregistrer','common.cancel':'Annuler','common.close':'Fermer','lang.label':'Langue'},
+  de:{'nav.dashboard':'Dashboard','nav.studio':'Studio','nav.settings':'Einstellungen','top.addBrand':'+ Marke hinzufügen','top.generate':'Generieren','top.newCampaign':'Neue Kampagne','dash.welcome':'Willkommen zurück','dash.subtitle':'Dein KI-Werbestudio — Marken, Ausgaben und aktuelle Kampagnen auf einen Blick','dash.recent':'Aktuelle Kampagnen','dash.recentSub':'Zum Öffnen der Marke im Studio anklicken','ctrl.objective':'Ziel','ctrl.platforms':'Plattformen','ctrl.variants':'Varianten (Ansätze)','ctrl.language':'Sprache','results.title':'Deine Creatives','results.sub':'Plattformen wählen und auf Generieren klicken.','map.video':'🎬 Videospot','map.languages':'Sprachen','set.apiKeys':'API-Schlüssel','set.team':'Team','set.plan':'Plan & Guthaben','set.engines':'Generierungs-Engines','set.cost':'Generierungskosten (Schätzungen)','set.biz':'Unternehmensdaten für Plattform-Apps','btn.saveKeys':'Schlüssel speichern','btn.testKeys':'Schlüssel testen','btn.addCredits':'Guthaben hinzufügen','btn.pullWebsite':'Von Website abrufen','auth.email':'E-Mail','auth.password':'Passwort','auth.name':'Name','common.save':'Speichern','common.cancel':'Abbrechen','common.close':'Schließen','lang.label':'Sprache'},
+};
+let LOCALE='en';
+function detectLocale(){
+  let s=''; try{ s=localStorage.getItem('adpilot_locale')||''; }catch(_){}
+  if(s&&I18N[s]) return s;
+  const n=((navigator.language||'en').slice(0,2)).toLowerCase();
+  return I18N[n]?n:'en';
+}
+function t(key){ return (I18N[LOCALE]&&I18N[LOCALE][key]) || I18N.en[key] || key; }
+function applyI18n(){
+  document.querySelectorAll('[data-i18n]').forEach(el=>{ el.textContent=t(el.getAttribute('data-i18n')); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el=>{ el.setAttribute('placeholder', t(el.getAttribute('data-i18n-ph'))); });
+  document.documentElement.setAttribute('lang', LOCALE);
+}
+function setLocale(loc){
+  LOCALE=I18N[loc]?loc:'en';
+  try{ localStorage.setItem('adpilot_locale', LOCALE); }catch(_){}
+  applyI18n();
+  const sel=document.getElementById('uiLang'); if(sel) sel.value=LOCALE;
+}
+
+function toast(m,bad){const t=document.getElementById('toast');t.textContent=m;t.style.background=bad?'#B91C1C':'#101423';t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600);}
+async function api(path,method='GET',body){
+  const o={method,headers:{'content-type':'application/json'}};if(body)o.body=JSON.stringify(body);
+  const r=await fetch(path,o);
+  if(!r.ok){let t;try{const j=await r.json();t=j.detail||JSON.stringify(j);}catch(_){t=await r.text();}throw new Error(t||r.status);}
+  return r.status===204?null:r.json();
+}
+function initials(n){return (n||'?').split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();}
+function esc(s){return (s==null?'':String(s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function cpy(btn){const el=btn.previousElementSibling;const v=el?el.textContent:'';if(navigator.clipboard)navigator.clipboard.writeText(v);toast('Copied');}
+
+// ---- views ----
+document.querySelectorAll('.nav a').forEach(a=>a.onclick=()=>switchView(a.dataset.view));
+function switchView(v){
+  document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('on',a.dataset.view===v));
+  ['dashboard','studio','settings'].forEach(name=>{const el=document.getElementById('view-'+name);if(el)el.classList.toggle('hide',name!==v);});
+  document.getElementById('crumb').innerHTML = v==='studio'? ('Studio / <b>'+esc(current?current.name:'')+'</b>') : (v==='dashboard'?'Dashboard':'Settings');
+  document.getElementById('topGen').style.display = v==='studio'?'inline-flex':'none';
+  if(v==='dashboard'){loadDashboard();}
+  if(v==='settings'){loadSettings();loadCosts();loadAccount();
+    if(currentUser&&currentUser.role==='owner')loadTeam();
+    document.getElementById('bizBrand').textContent=current?('Current brand: '+current.name):'No brand selected';
+    renderBusiness(current&&current.business&&Object.keys(current.business).length?current.business:null);
+  }
+}
+
+// ---- brands ----
+async function loadBrands(sel){
+  try{ brands=await api('/brands'); }catch(e){ brands=[]; }
+  const menu=document.getElementById('brandMenu');
+  menu.innerHTML=brands.map((b,i)=>`<div onclick="pickBrand(${i})">${esc(b.name)}</div>`).join('')
+    +`<div class="add" onclick="openAdd()">+ Add brand</div>`;
+  document.getElementById('swSub').textContent=brands.length+' brand'+(brands.length===1?'':'s')+' · switch';
+  if(brands.length){ const idx=sel?brands.findIndex(b=>b.slug===sel):0; pickBrand(idx<0?0:idx); }
+  else { document.getElementById('swName').textContent='No brands yet'; document.getElementById('bName').textContent='Add your first brand'; }
+}
+async function pickBrand(i){
+  document.getElementById('brandMenu').classList.remove('open');
+  const b=brands[i]; if(!b) return;
+  try{ current=await api('/brands/'+b.slug); }catch(e){ current=b; }
+  category="Brand";
+  renderBrand();
+}
+function renderBrand(){
+  const b=current; if(!b) return;
+  document.getElementById('swName').textContent=b.name;
+  document.getElementById('bName').textContent=b.name;
+  document.getElementById('bMono').textContent=initials(b.name);
+  document.getElementById('bTag').textContent=(b.tagline||'')+(b.languages&&b.languages.length>1?' · '+b.languages.length+' languages':'');
+  const byRole={}; (b.colors||[]).forEach(c=>byRole[c.role]=c.hex);
+  document.getElementById('bPal').innerHTML=['primary','accent','bg','fg'].map(r=>byRole[r]?`<span style="background:${byRole[r]}"></span>`:'').join('');
+  const tgts=(b.targets||[]).filter(t=>t&&t.key!=='brand');
+  window.__targets={}; tgts.forEach(t=>{window.__targets[t.label]=t;});
+  const cats=['Brand'].concat(tgts.length?tgts.map(t=>t.label):(b.products||[]).slice(0,5));
+  window.__cats=cats;   // dispatch tabs by index so a scraped/edited label can't inject markup or JS
+  document.getElementById('catTabs').innerHTML=cats.map((c,i)=>`<a class="${c===category?'on':''}" onclick="setCatIdx(${i})">${esc(c)}</a>`).join('');
+  const ms=document.getElementById('mapStatus'); if(ms) ms.textContent = tgts.length? (tgts.length+' targets mapped — each one is one-click') : 'Site not mapped yet';
+  const mb=document.getElementById('mapBtn'); if(mb) mb.textContent = tgts.length?'Re-scan site':'Map site';
+  const rb=document.getElementById('reviewBtn'); if(rb) rb.style.display = tgts.length?'inline-flex':'none';
+  document.getElementById('crumb').innerHTML='Studio / <b>'+esc(b.name)+'</b>';
+  const langs=(b.languages&&b.languages.length?b.languages:['en']);
+  document.getElementById('g_lang').innerHTML=langs.map((l,i)=>`<option value="${esc(l)}"${i===0?' selected':''}>${esc(LANGS[l]||l)}</option>`).join('');
+  renderPlats(); updateCost();
+  document.getElementById('results').innerHTML='';
+  document.getElementById('rSub').textContent='Pick platforms and hit Generate.';
+}
+function setCatIdx(i){ const c=(window.__cats||[])[i]; if(c!=null) setCat(c); }
+function setCat(c){
+  category=c; renderBrand();
+  const t=(window.__targets||{})[c];
+  if(t){
+    const obj=document.getElementById('g_obj');
+    if(obj&&t.objective){ if(![...obj.options].some(o=>o.value===t.objective))obj.add(new Option(t.objective,t.objective)); obj.value=t.objective; }
+    const lg=document.getElementById('g_lang');
+    if(lg&&t.languages&&t.languages[0]){ if(![...lg.options].some(o=>o.value===t.languages[0]))lg.add(new Option(LANGS[t.languages[0]]||t.languages[0],t.languages[0])); lg.value=t.languages[0]; }
+    const sub=document.getElementById('rSub'); if(sub) sub.innerHTML='Target: <b>'+esc(c)+'</b> → '+esc(t.destination_url||'')+' · '+esc(t.objective||'');
+  }
+}
+function renderPlats(){
+  document.getElementById('g_plats').innerHTML=PLATFORMS.map(p=>`<span class="chip ${selPlats.has(p.v)?'on':''}" onclick="togPlat('${p.v}')">${p.l}</span>`).join('');
+}
+function togPlat(p){selPlats.has(p)?selPlats.delete(p):selPlats.add(p);renderPlats();updateCost();}
+function updateCost(){
+  const n=parseInt(document.getElementById('g_n').value||'3');
+  const imgs=Math.min(n*selPlats.size,6); // one bespoke AI photo per variant, capped at 6/run
+  document.getElementById('g_cost').innerHTML=`Est. <b>~$${(imgs*COST_PER_IMG).toFixed(2)}</b><br>${imgs} AI photo${imgs===1?'':'s'} · GPT Image 2`;
+}
+document.getElementById('g_n').onchange=updateCost;
+function toggleMenu(){document.getElementById('brandMenu').classList.toggle('open');}
+
+// ---- generate ----
+async function doGenerate(){
+  if(!current){toast('Add a brand first',true);return;}
+  const plats=[...selPlats]; if(!plats.length){toast('Pick at least one platform',true);return;}
+  const n=parseInt(document.getElementById('g_n').value||'2');
+  const res=document.getElementById('results');
+  document.getElementById('rTitle').textContent='Generating…';
+  document.getElementById('rSub').textContent=(category==='Brand'?'Brand campaign':category)+' · '+plats.join(', ')+' · AI photos can take ~30s';
+  res.innerHTML=Array(Math.min(plats.length*n,6)).fill('<div class="skeleton"></div>').join('');
+  [document.getElementById('genBtn'),document.getElementById('topGen')].forEach(b=>b.disabled=true);
+  try{
+    const r=await api('/generate','POST',{brand:current.slug,platforms:plats,objective:document.getElementById('g_obj').value,n_variants:n,want_images:true,focus:category==='Brand'?null:category,language:document.getElementById('g_lang').value});
+    renderResults(r.variants||[]);
+  }catch(e){ res.innerHTML=`<div class="empty" style="color:#B91C1C">Generation failed: ${esc(e.message)}</div>`; }
+  finally{ [document.getElementById('genBtn'),document.getElementById('topGen')].forEach(b=>b.disabled=false); document.getElementById('rTitle').textContent='Your creatives'; }
+}
+function renderResults(vs){
+  if(!vs.length){document.getElementById('results').innerHTML='<div class="empty">No variants returned.</div>';return;}
+  const ANG={benefit:'Benefit',proof:'Proof',offer:'Offer',curiosity:'Curiosity',how:'How-to',direct:'Direct',fomo:'FOMO',seasonal:'Seasonal'};
+  document.getElementById('rSub').textContent=vs.length+' variants · ready to download or publish';
+  document.getElementById('results').innerHTML=vs.map((v,i)=>{
+    const c=v.ad_copy,x=c.extra||{};
+    const img=x.image||'';
+    const isAI=x.image_source==='openai'||x.image_source==='google';
+    const eng={openai:'GPT Image 2',google:'Nano Banana'}[x.image_source];
+    const imgpill=isAI?`<span class="pillx ai">AI photo · ${eng}</span>`:(x.image_source?`<span class="pillx">branded graphic</span>`:'');
+    const costpill=(x.image_cost_usd>0)?`<span class="pillx">~$${x.image_cost_usd}</span>`:'';
+    const cerr=x.image_error?`<span class="pillx bad">image fell back</span>`:'';
+    const warns=x.compliance||[];
+    const comp=warns.length?`<span class="pillx warn" title="${esc(warns.join(' · '))}">⚠ ${warns.length} to review</span>`:`<span class="pillx ok2">✓ voice check</span>`;
+    const tags=x.hashtags||[];
+    const tagline=tags.length?`<div class="tags">${tags.map(esc).join(' ')}</div>`:'';
+    const linkline=x.link?`<div class="linkline">→ ${esc(x.link)}${x.language?(' · '+esc(String(x.language).toUpperCase())):''}</div>`:'';
+    const role=x.funnel_role?` · <span class="role">${esc(x.funnel_role)}</span>`:'';
+    window.__imgs=window.__imgs||{}; window.__imgs[i]={img,text:`${c.headline}\n\n${c.primary_text}\n\nCTA: ${c.cta}${x.link?'\nLink: '+x.link:''}${tags.length?'\n\n'+tags.join(' '):''}`,name:current.slug+'-'+v.platform+'-'+c.variant};
+    return `<div class="card">
+      <div class="imgwrap">${x.angle?`<span class="angle">${ANG[x.angle]||x.angle}</span>`:''}${img?`<img src="${img}">`:'<span style="color:#888;font-size:13px">no image</span>'}</div>
+      <div class="body">
+        <div class="plat">${esc(v.platform)} · variant ${esc(c.variant)}${role}</div>
+        <div class="hl">${esc(c.headline)}</div>
+        <div class="pt">${esc(c.primary_text)}</div>
+        ${tagline}
+        ${linkline}
+        <div class="meta">${x.source==='llm'?`<span class="pillx ai">AI copy${x.llm_provider?' · '+String(x.llm_provider).split(':')[0]:''}</span>`:'<span class="pillx">template copy</span>'}${imgpill}${costpill}${comp}${cerr}</div>
+        <div class="acts">
+          <div class="a" onclick="dl(${i})"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Download</div>
+          <div class="a pub editor-up" onclick="pub()"><svg class="ic" viewBox="0 0 24 24" style="stroke:#fff"><path d="M4 12l16-8-6 16-3-7z"/></svg>Publish</div>
+        </div>
+      </div></div>`;
+  }).join('');
+}
+function dl(i){
+  const d=window.__imgs[i]; if(!d)return;
+  if(d.img){const a=document.createElement('a');a.href=d.img;a.download=d.name+'.png';a.click();}
+  const b=document.createElement('a');b.href='data:text/plain;charset=utf-8,'+encodeURIComponent(d.text);b.download=d.name+'.txt';b.click();
+  toast('Downloaded image + copy');
+}
+function pub(){toast('Direct publishing to Meta is being wired — download and upload for now');}
+
+// ---- re-detect languages ----
+async function redetectLangs(){
+  if(!current){toast('Add a brand first',true);return;}
+  const btn=document.getElementById('langBtn'); const old=btn?btn.textContent:''; if(btn){btn.disabled=true;btn.textContent='Reading…';}
+  try{ current=await api('/brands/'+current.slug+'/languages','POST'); renderBrand(); toast('Languages: '+((current.languages||[]).join(', '))+' ✓'); }
+  catch(e){ toast('Could not detect: '+e.message,true); }
+  finally{ if(btn){btn.disabled=false;btn.textContent=old;} }
+}
+
+// ---- brand map (intelligence) ----
+async function mapSite(){
+  if(!current){toast('Add a brand first',true);return;}
+  const mb=document.getElementById('mapBtn'); const old=mb.textContent; mb.disabled=true; mb.textContent='Mapping…';
+  try{
+    current=await api('/brands/'+current.slug+'/map','POST',{depth:'balanced'});
+    renderBrand();
+    toast(((current.targets||[]).length)+' targets mapped ✓');
+    openMap();
+  }catch(e){ toast('Map failed: '+e.message,true); }
+  finally{ mb.disabled=false; mb.textContent=old; }
+}
+function openMap(){ if(!current)return; renderMapRows(); document.getElementById('mapModal').classList.add('open'); }
+function closeMap(){ document.getElementById('mapModal').classList.remove('open'); }
+const _OBJS=['subscriptions','leads','sales','traffic','awareness','donations','app_installs'];
+function renderMapRows(){
+  const t=(current.targets||[]).filter(x=>x.key!=='brand');
+  const host=document.getElementById('mapRows');
+  if(!t.length){ host.innerHTML='<div class="sub">No targets yet. Map the site, or add a link below.</div>'; return; }
+  host.innerHTML=t.map((x,i)=>`<div class="mcard" data-i="${i}">
+    <div class="mrow"><input class="inp mi" data-k="label" value="${esc(x.label||'')}" placeholder="Label" style="font-weight:600">
+      <span class="pillx ${(x.risk_flags||[]).length?'warn':'ok2'}" title="${esc((x.risk_flags||[]).join(', '))}">${(x.risk_flags||[]).length?'⚠ review':'✓'}</span></div>
+    <label class="k">Destination URL (where the button goes)</label><input class="inp mi" data-k="destination_url" value="${esc(x.destination_url||'')}">
+    <div class="mrow2">
+      <div><label class="k">Objective</label><select class="inp mi" data-k="objective">${_OBJS.map(o=>`<option${o===x.objective?' selected':''}>${o}</option>`).join('')}</select></div>
+      <div><label class="k">CTA</label><input class="inp mi" data-k="cta" value="${esc(x.cta||'')}"></div>
+    </div>
+    <div class="acts"><div class="a" onclick="delTarget(${i})">Remove target</div></div>
+  </div>`).join('');
+}
+function _readMapRows(){
+  const base=(current.targets||[]).filter(x=>x.key!=='brand');
+  const brandT=(current.targets||[]).filter(x=>x.key==='brand');
+  const cards=[...document.querySelectorAll('#mapRows .mcard')];
+  const edited=cards.map(card=>{ const i=+card.dataset.i; const t=Object.assign({},base[i]||{});
+    card.querySelectorAll('.mi').forEach(el=>{ t[el.dataset.k]=el.value; }); t.status='edited'; return t; });
+  return brandT.concat(edited);
+}
+function delTarget(i){ const kept=_readMapRows(); // capture edits first
+  const nonBrand=kept.filter(x=>x.key!=='brand'); nonBrand.splice(i,1);
+  current.targets=kept.filter(x=>x.key==='brand').concat(nonBrand); renderMapRows(); }
+async function saveMap(){
+  try{ current=await api('/brands/'+current.slug+'/map','PUT',{targets:_readMapRows()}); toast('Map saved ✓'); renderBrand(); closeMap(); }
+  catch(e){ toast('Save failed: '+e.message,true); }
+}
+async function addLink(){
+  const url=document.getElementById('addLinkUrl').value.trim(); if(!url){toast('Paste a URL',true);return;}
+  const b=document.getElementById('addLinkBtn'); b.disabled=true; b.textContent='Analyzing…';
+  try{ await api('/brands/'+current.slug+'/analyze-link','POST',{url,save:true});
+    current=await api('/brands/'+current.slug); document.getElementById('addLinkUrl').value=''; renderMapRows(); renderBrand(); toast('Link added ✓'); }
+  catch(e){ toast('Could not add: '+e.message,true); }
+  finally{ b.disabled=false; b.textContent='Add link'; }
+}
+
+// ---- video spot ----
+function openVideo(){ if(!current){toast('Add a brand first',true);return;}
+  const cats=['Brand'].concat((current.targets||[]).filter(t=>t.key!=='brand').map(t=>t.label));
+  document.getElementById('vidTarget').innerHTML=cats.map(c=>`<option>${esc(c)}</option>`).join('');
+  if(category&&category!=='Brand'&&cats.includes(category))document.getElementById('vidTarget').value=category;
+  document.getElementById('vidOut').innerHTML=''; document.getElementById('vidBrief').value='';
+  document.getElementById('videoModal').classList.add('open'); }
+function closeVideo(){ document.getElementById('videoModal').classList.remove('open'); }
+async function runVideo(){
+  const focus=document.getElementById('vidTarget').value;
+  const brief=document.getElementById('vidBrief').value.trim();
+  const dur=parseInt(document.getElementById('vidDur').value||'15');
+  const plat=document.getElementById('vidPlat').value;
+  const out=document.getElementById('vidOut'); out.innerHTML='<div class="sub">Directing the spot…</div>';
+  const btn=document.getElementById('vidRun'); btn.disabled=true;
+  try{
+    const r=await api('/video','POST',{brand:current.slug,focus:focus==='Brand'?null:focus,platform:plat,duration:dur,user_brief:brief?{message:brief}:null});
+    out.innerHTML=renderVideoSpec(r);
+  }catch(e){ out.innerHTML='<div style="color:#B91C1C">Failed: '+esc(e.message)+'</div>'; }
+  finally{ btn.disabled=false; }
+}
+function renderVideoSpec(r){
+  const b=r.brief||{}, sb=(r.storyboard&&r.storyboard.beats)||[], mp=r.master_prompt||{}, qa=r.qa||{};
+  const beats=sb.map(x=>`<div class="beat"><b>${esc(x.t_start)}–${esc(x.t_end)}s</b> ${esc(x.scene||'')}<br><span class="sub">“${esc(x.on_screen_text||'')}” · ${esc(x.branding||'')}</span></div>`).join('');
+  const shots=(mp.shots||[]).map((s,i)=>`<div class="beat"><b>Shot ${i+1} · ${esc(s.duration_s)}s</b> ${esc(s.prompt||'')}</div>`).join('');
+  const qv=qa.verdict==='block'?`<span class="pillx bad">BLOCKED — ${esc((qa.blocks||[]).join('; '))}</span>`:`<span class="pillx ok2">✓ QA pass</span>`;
+  const ec=b.end_card||{};
+  return `<div class="meta">${qv} <span class="pillx">${esc(r.aspect)} · ${esc(r.duration_s)}s</span> <span class="pillx">${esc(String(r.language).toUpperCase())}</span> <span class="pillx ${r.source==='llm'?'ai':''}">${r.source==='llm'?'AI-directed':'template'}</span></div>
+    <h3>Concept</h3><div>${esc(b.concept||'')}</div>
+    <h3>Storyboard (${sb.length} beats)</h3>${beats}
+    <h3>Master generation prompt (${(mp.shots||[]).length} shots)</h3>${shots}
+    <h3>End card</h3><div>${esc(ec.cta_label||'')} → ${esc(ec.destination_url||'')}</div>`;
+}
+
+// ---- add brand ----
+function openAdd(){document.getElementById('addModal').classList.add('open');document.getElementById('brandMenu').classList.remove('open');}
+function closeAdd(){document.getElementById('addModal').classList.remove('open');document.getElementById('aForm').classList.add('hide');document.getElementById('aSave').classList.add('hide');document.getElementById('aSteps').classList.remove('on');document.getElementById('a_url').value='';extracted=null;}
+async function analyze(){
+  const url=document.getElementById('a_url').value.trim(); if(!url){toast('Paste a URL first',true);return;}
+  const btn=document.getElementById('aBtn');btn.disabled=true;btn.textContent='Working…';
+  const steps=document.getElementById('aSteps');steps.classList.add('on');steps.textContent='Reading the site, extracting brand colours, logo and positioning…';
+  try{
+    const b=await api('/brands/extract','POST',{url});
+    extracted=b;
+    document.getElementById('a_name').value=b.name||'';
+    document.getElementById('a_tag').value=b.tagline||'';
+    document.getElementById('a_products').value=(b.products||[]).join('\n');
+    document.getElementById('aForm').classList.remove('hide');
+    document.getElementById('aSave').classList.remove('hide');
+    steps.textContent='✓ Built from the site — review and save. Colours, audience and copywriter notes were captured too.';
+  }catch(e){ steps.textContent='Could not read that site: '+e.message; }
+  finally{ btn.disabled=false; btn.innerHTML='Analyze &amp; build'; }
+}
+async function saveBrand(){
+  const name=document.getElementById('a_name').value.trim(); if(!name){toast('Name required',true);return;}
+  const body=Object.assign({},extracted||{},{name,tagline:document.getElementById('a_tag').value.trim()||null,
+    products:document.getElementById('a_products').value.split('\n').map(s=>s.trim()).filter(Boolean)});
+  delete body.slug;
+  try{ const saved=await api('/brands','POST',body); toast('Brand saved ✓'); closeAdd(); await loadBrands(saved.slug); }
+  catch(e){ toast('Save failed: '+e.message,true); }
+}
+
+// ---- settings ----
+async function loadSettings(){
+  const box=document.getElementById('keyRows');
+  try{
+    const s=await api('/settings');
+    box.innerHTML=Object.entries(s.keys).map(([k,info])=>`
+      <label class="k">${info.label}<span class="kstat ${info.set?'set':'no'}">${info.set?'set · '+info.hint:'not set'}</span></label>
+      <input class="inp" type="password" id="k_${k}" autocomplete="off" placeholder="${info.set?'•••••• (leave blank to keep)':'paste key…'}">`).join('');
+  }catch(e){ box.innerHTML='<span style="color:var(--muted)">Could not load settings.</span>'; }
+}
+async function saveSettings(){
+  const p={};document.querySelectorAll('[id^="k_"]').forEach(i=>{const v=i.value.trim();if(v)p[i.id.slice(2)]=v;});
+  if(!Object.keys(p).length){toast('Paste a key first',true);return;}
+  try{const r=await api('/settings','POST',p);toast('Saved ✓ '+(r.saved.join(', ')||''));loadSettings();}catch(e){toast('Save failed',true);}
+}
+async function testKeys(){
+  const box=document.getElementById('keyTest');box.innerHTML='<span style="color:var(--muted)">Testing your keys live…</span>';
+  try{
+    const r=await api('/diag/llm');const copy=r.copy||{},img=r.image||{};let h='';
+    if(copy.status==='no_key')h='<div class="row">No AI key set yet.</div>';
+    else{h='<div class="row"><b>Copy:</b> '+(copy.working?'✅ '+copy.working:'❌ none working')+'</div>';
+      (copy.providers||[]).forEach(p=>h+=`<div class="row">${p.ok?'✅':'❌'} ${p.provider} (${p.model})${p.error?' — <span style="color:#B91C1C">'+p.error+'</span>':''}</div>`);}
+    h+='<div class="row"><b>AI photos:</b> '+(img.ready?'✅ ready · '+(img.model||''):'off — add an OpenAI or Google key')+'</div>';
+    box.innerHTML=h;
+  }catch(e){box.innerHTML='<span style="color:#B91C1C">Test failed: '+e.message+'</span>';}
+}
+async function loadCosts(){
+  try{const c=await api('/costs');const cp=c.credit_pricing||{};const im=cp.image||{},vd=cp.video_15s||{};
+    const ref=c.image_per_image_usd||{};
+    document.getElementById('costTable').innerHTML=
+       `<div class="row" style="margin:3px 0"><b>Picture</b> — ${im.credits} credit · our cost €${im.our_cost_eur} · customer €${im.customer_eur}</div>`
+      +`<div class="row" style="margin:3px 0"><b>Video (15s)</b> — ${vd.credits} credits · our cost €${vd.our_cost_eur} · customer €${vd.customer_eur}</div>`
+      +`<div class="row" style="margin:8px 0 2px;color:var(--muted)">Reference — raw provider list (USD/image): ${Object.entries(ref).map(([k,v])=>k+' $'+v.low+'–$'+v.high).join(' · ')}</div>`;
+  }catch(e){document.getElementById('costTable').textContent='—';}
+}
+
+// ---- dashboard ----
+async function loadDashboard(){
+  let u={spend:0,cap:50,remaining:50,images:0,percent:0,over:false,month:''};
+  try{u=await api('/usage');}catch(e){}
+  let keysSet=0;try{const s=await api('/settings');keysSet=Object.values(s.keys||{}).filter(k=>k.set).length;}catch(e){}
+  const pct=Math.min(100,Math.max(0,u.percent||0));
+  document.getElementById('dashStats').innerHTML=`
+    <div class="stat"><div class="stat-k">Brands</div><div class="stat-v">${brands.length}</div><div class="stat-s">in your studio</div></div>
+    <div class="stat"><div class="stat-k">Spend this month</div><div class="stat-v">$${(u.spend||0).toFixed(2)} <span class="stat-of">/ $${(u.cap||0).toFixed(0)}</span></div>
+      <div class="bar"><span style="width:${pct}%;background:${u.over?'var(--bad)':'var(--accent)'}"></span></div>
+      <div class="stat-s">${u.over?'cap reached':('$'+(u.remaining||0).toFixed(2)+' left')}${u.month?(' · '+u.month):''}</div></div>
+    <div class="stat"><div class="stat-k">AI images</div><div class="stat-v">${u.images||0}</div><div class="stat-s">generated this month</div></div>
+    <div class="stat"><div class="stat-k">Providers</div><div class="stat-v">${keysSet}</div><div class="stat-s">API keys connected</div></div>`;
+  const rc=document.getElementById('dashRecent');
+  try{
+    const h=await api('/history?limit=8');const rows=h.campaigns||[];
+    if(!rows.length){rc.innerHTML='<div class="empty" style="padding:28px 0">No campaigns yet — hit “New campaign” to generate your first.</div>';return;}
+    const name={};brands.forEach(b=>name[b.slug]=b.name);
+    rc.innerHTML=rows.map(r=>{
+      const when=r.created_at?new Date(r.created_at).toLocaleDateString(undefined,{month:'short',day:'numeric'}):'';
+      const ang=(r.angles||[]).slice(0,5).join(', ');
+      const label=(name[r.brand]||r.brand)+(r.category?(' · '+r.category):(r.objective?(' · '+r.objective):''));
+      return `<div class="rc" onclick="openBrand('${esc(r.brand)}')">
+        <div class="rc-main"><div class="rc-t">${esc(label)}</div><div class="rc-s">${r.variants} variant${r.variants===1?'':'s'}${ang?(' · '+esc(ang)):''}</div></div>
+        <div class="rc-meta"><div class="rc-cost">$${(r.cost||0).toFixed(2)}</div><div class="rc-when">${esc(when)}</div></div></div>`;
+    }).join('');
+  }catch(e){rc.innerHTML='<div class="empty">Could not load recent campaigns.</div>';}
+}
+function openBrand(slug){const i=brands.findIndex(b=>b.slug===slug);if(i>=0){pickBrand(i);switchView('studio');}}
+
+// ---- spend cap ----
+// ---- account: plan, credits, engines, BYO keys ----
+const BYO_PROVIDERS=[{k:'openai',l:'OpenAI (GPT Image 2)'},{k:'google',l:'Google (Nano Banana / Veo)'},{k:'flux',l:'FLUX.2'},{k:'kling',l:'Kling'},{k:'seedance',l:'Seedance'},{k:'runway',l:'Runway'}];
+let _acct=null;
+async function loadAccount(){
+  try{ _acct=await api('/account'); }catch(e){ document.getElementById('acctUsage').textContent='—'; return; }
+  const t=_acct.credits||{};
+  const used=t.used||0;
+  const over=(t.over_allowance||0)>0?` · <span style="color:#C2905A">${t.over_allowance.toLocaleString()} over (€${(_acct.overage_eur||0).toFixed(2)} in top-ups)</span>`:'';
+  const line = t.unlimited
+    ? `Plan <b>${esc(_acct.plan||'—')}</b> · <b>${used.toLocaleString()}</b> credits used · unlimited`
+    : `Plan <b>${esc(_acct.plan||'—')}</b> · <b>${used.toLocaleString()}</b> / ${((t.included||0)+(t.purchased||0)).toLocaleString()} credits · ${(t.remaining||0).toLocaleString()} left`+over;
+  document.getElementById('acctUsage').innerHTML=line;
+  const ie=document.getElementById('imgEngine'); if(ie&&_acct.providers) ie.value=_acct.providers.image||'openai';
+  const ve=document.getElementById('vidEngine'); if(ve&&_acct.providers) ve.value=_acct.providers.video||'kling';
+  const set=new Set(_acct.keys_set||[]);
+  document.getElementById('byoKeys').innerHTML='<div class="k" style="margin:6px 0">Your API keys (used only on your account)</div>'+
+    BYO_PROVIDERS.map(p=>`<div class="byrow"><span class="bl">${esc(p.l)} ${set.has(p.k)?'<span style="color:#2E7D32">✓ set</span>':''}</span>
+      <input class="inp" id="key_${p.k}" type="password" placeholder="${set.has(p.k)?'•••••• (replace)':'paste key'}" style="max-width:220px">
+      <button class="btn ghost" onclick="saveAccountKey('${p.k}')">Save</button>
+      ${set.has(p.k)?`<button class="btn ghost" onclick="delAccountKey('${p.k}')">Remove</button>`:''}</div>`).join('');
+  const th=document.getElementById('topupHint'); if(th) th.textContent='';
+}
+async function saveProvider(media){
+  const engine=document.getElementById(media==='image'?'imgEngine':'vidEngine').value;
+  try{ _acct=await api('/account/providers','POST',{media,engine}); toast((media==='image'?'Image':'Video')+' engine: '+engine+' ✓'); loadAccount(); }
+  catch(e){ toast('Could not save: '+e.message,true); }
+}
+async function saveAccountKey(provider){
+  const el=document.getElementById('key_'+provider); const key=(el&&el.value||'').trim();
+  if(!key){toast('Paste a key first',true);return;}
+  try{ await api('/account/keys','POST',{provider,key}); if(el)el.value=''; toast(provider+' key saved ✓'); loadAccount(); }
+  catch(e){ toast('Could not save: '+e.message,true); }
+}
+async function delAccountKey(provider){
+  try{ await api('/account/keys/'+provider,'DELETE'); toast(provider+' key removed'); loadAccount(); }
+  catch(e){ toast('Could not remove: '+e.message,true); }
+}
+async function topup(){
+  const n=parseInt(document.getElementById('topupInput').value||'0');
+  if(!n||n<=0){toast('Enter a credit amount',true);return;}
+  try{ await api('/account/topup','POST',{credits:n}); document.getElementById('topupInput').value=''; toast(n.toLocaleString()+' credits added ✓'); loadAccount(); }
+  catch(e){ toast('Top-up failed: '+e.message,true); }
+}
+
+// ---- business details (for platform app registration) ----
+async function pullBusiness(){
+  if(!current){toast('Pick a brand in Studio first',true);return;}
+  const btn=document.getElementById('bizBtn');btn.disabled=true;btn.textContent='Reading website…';
+  const out=document.getElementById('bizOut');out.textContent='Reading '+(current.url||current.name)+' …';
+  try{
+    const b=await api('/brands/'+current.slug+'/business','POST');
+    current=b; renderBusiness(b.business||{}); toast('Business details saved ✓');
+  }catch(e){ out.innerHTML='<span style="color:#B91C1C">Could not read the site: '+esc(e.message)+'</span>'; }
+  finally{ btn.disabled=false; btn.textContent='Pull from website'; }
+}
+function bizRow(label,val){ if(!val) return ''; return `<div class="bizrow"><span class="bl">${esc(label)}</span><span class="bv">${esc(val)}</span><button class="cpy" onclick="cpy(this)">copy</button></div>`; }
+function bizLink(label,url){ if(!url) return ''; const u=esc(url); return `<div class="bizrow"><span class="bl">${esc(label)}</span><a class="bv" href="${u}" target="_blank" rel="noopener" style="color:var(--accent)">${u}</a><button class="cpy" onclick="cpy(this)">copy</button></div>`; }
+function renderBusiness(biz){
+  const out=document.getElementById('bizOut');
+  if(!biz||!Object.keys(biz).length){out.textContent=current?('No details yet for '+current.name+' — click “Pull from website”.'):'Select a brand in Studio, then pull its details.';return;}
+  const pu=biz.policy_urls||{}, so=biz.socials||{};
+  let h='';
+  h+=bizRow('Legal name',biz.legal_name||biz.name);
+  h+=bizRow('Email',biz.email);
+  h+=bizRow('Phone',biz.phone);
+  h+=bizRow('Address',biz.address);
+  h+=bizRow('VAT / reg',biz.vat_id||biz.registration);
+  ['privacy','terms','cookies','imprint','contact'].forEach(k=>{ if(pu[k]) h+=bizLink(k.charAt(0).toUpperCase()+k.slice(1)+' URL',pu[k]); });
+  ['facebook','instagram','linkedin'].forEach(k=>{ if(so[k]) h+=bizLink(k.charAt(0).toUpperCase()+k.slice(1),so[k]); });
+  const pct=Math.round((biz.completeness||0)*100);
+  h+=`<div style="margin-top:11px;font-size:12px;color:var(--muted)">Completeness ${pct}%${biz.source_url?(' · from '+esc(biz.source_url)):''} — review before submitting to a platform.</div>`;
+  out.innerHTML=h||'No details found.';
+}
+
+// ---- auth ----
+function initI18n(){
+  const sel=document.getElementById('uiLang');
+  if(sel) sel.innerHTML=UI_LANGS.map(([c,n])=>`<option value="${c}">${esc(n)}</option>`).join('');
+  setLocale(detectLocale());                      // applies the saved/browser language to the whole UI
+}
+async function boot(){
+  initI18n();
+  try{ currentUser=await api('/auth/me'); }catch(e){ currentUser=null; }
+  if(currentUser){ await onAuthed(); } else { await showAuth(); }
+}
+async function onAuthed(){
+  document.getElementById('authWrap').classList.remove('on');
+  applyRole(); renderUserMenu();
+  await loadBrands();
+  switchView('dashboard');
+}
+function applyRole(){ document.body.dataset.role=(currentUser&&currentUser.role)||'viewer'; }
+function renderUserMenu(){
+  if(!currentUser)return;
+  document.getElementById('meAv').textContent=initials(currentUser.name||currentUser.email);
+  document.getElementById('meName').textContent=currentUser.name||currentUser.email;
+  document.getElementById('meRole').textContent=currentUser.role;
+}
+async function showAuth(){
+  try{ _authCfg=await api('/auth/config'); }catch(e){ _authCfg={open_signup:true,needs_setup:false}; }
+  authMode=_authCfg.needs_setup?'setup':'login';
+  renderAuth();
+  document.getElementById('authWrap').classList.add('on');
+  setTimeout(()=>document.getElementById('auth_email').focus(),50);
+}
+function renderAuth(){
+  const setup=authMode==='setup', signup=authMode==='signup'||setup;
+  document.getElementById('authTitle').textContent=setup?'Create your owner account':(signup?'Create your account':'Sign in to AdPilot');
+  document.getElementById('authSub').textContent=setup?'You’re the first user — this account runs the studio.':(signup?'New accounts start with view access until an owner promotes you.':'Welcome back.');
+  document.getElementById('authNameRow').style.display=signup?'block':'none';
+  document.getElementById('authSetupRow').style.display=setup?'block':'none';
+  document.getElementById('authBtn').textContent=setup?'Create owner account':(signup?'Create account':'Sign in');
+  document.getElementById('auth_pw').setAttribute('autocomplete',signup?'new-password':'current-password');
+  const alt=document.getElementById('authAlt');
+  if(setup)alt.innerHTML='';
+  else if(signup)alt.innerHTML='Have an account? <a onclick="toggleAuth()">Sign in</a>';
+  else alt.innerHTML=(_authCfg.open_signup!==false)?'No account? <a onclick="toggleAuth()">Create one</a>':'';
+  document.getElementById('authErr').textContent='';
+}
+function toggleAuth(){ authMode=(authMode==='login')?'signup':'login'; renderAuth(); }
+async function submitAuth(){
+  const email=document.getElementById('auth_email').value.trim();
+  const pw=document.getElementById('auth_pw').value;
+  const name=document.getElementById('auth_name').value.trim();
+  const err=document.getElementById('authErr'); err.textContent='';
+  if(!email||!pw){ err.textContent='Enter your email and password.'; return; }
+  const signup=authMode==='signup'||authMode==='setup';
+  const btn=document.getElementById('authBtn'), o=btn.textContent; btn.disabled=true; btn.textContent='…';
+  try{
+    const st=(document.getElementById('auth_setup')||{}).value||'';
+    const body=signup?{email,password:pw,name,...(authMode==='setup'&&st?{setup_token:st}:{})}:{email,password:pw};
+    currentUser=await api(signup?'/auth/signup':'/auth/login','POST',body);
+    document.getElementById('auth_pw').value='';
+    await onAuthed();
+  }catch(e){ err.textContent=e.message||'Could not sign in.'; }
+  finally{ btn.disabled=false; btn.textContent=o; }
+}
+async function logout(){ try{ await api('/auth/logout','POST',{}); }catch(e){} location.reload(); }
+
+// ---- team (owner) ----
+async function loadTeam(){
+  const box=document.getElementById('teamList'); if(!box)return;
+  try{
+    const r=await api('/auth/users'); const us=r.users||[];
+    box.innerHTML=us.map(u=>`<div class="bizrow">
+      <span class="bv" style="flex:1">${esc(u.name||u.email)} <span style="color:var(--muted)">· ${esc(u.email)}</span>${u.id===(currentUser&&currentUser.id)?' <span style="color:var(--accent)">· you</span>':''}</span>
+      <select class="pick" style="padding:5px 9px" onchange="setRole('${esc(u.id)}',this.value)">${['viewer','editor','owner'].map(x=>`<option value="${x}"${u.role===x?' selected':''}>${x}</option>`).join('')}</select>
+      <button class="cpy" onclick="removeUser('${esc(u.id)}','${esc((u.name||u.email).replace(/'/g,''))}')">remove</button>
+    </div>`).join('')||'<span style="color:var(--muted)">No users.</span>';
+  }catch(e){ box.innerHTML='<span style="color:var(--muted)">Could not load the team.</span>'; }
+}
+async function setRole(id,role){ try{ await api('/auth/users/'+id+'/role','POST',{role}); toast('Role updated ✓'); }catch(e){ toast(e.message,true);} loadTeam(); }
+async function removeUser(id,name){ if(!confirm('Remove '+name+'? They lose access immediately.'))return; try{ await api('/auth/users/'+id,'DELETE'); toast('Removed ✓'); }catch(e){ toast(e.message,true);} loadTeam(); }
+
+boot();
+</script>
+</body>
+</html>
